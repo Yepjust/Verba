@@ -135,7 +135,8 @@ fn start_server(app: &tauri::AppHandle) -> Result<tauri::Url, String> {
 /// Kills the sidecar, if it is still running.
 fn stop_server(app: &tauri::AppHandle) {
     let state = app.state::<ServerProcess>();
-    if let Some(mut child) = state.0.lock().unwrap().take() {
+    let child = state.0.lock().unwrap().take();
+    if let Some(mut child) = child {
         let _ = child.kill();
         let _ = child.wait();
     }
