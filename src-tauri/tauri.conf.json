@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.noble.verba",
   "build": {
-    "beforeBuildCommand": "npm --prefix ../web run build",
+    "beforeBuildCommand": "npm --prefix web run build",
     "frontendDist": "../web/dist"
   },
   "app": {
