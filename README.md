@@ -95,7 +95,6 @@ powershell -ExecutionPolicy Bypass -File scripts\env.ps1 cargo run -p verba-serv
 | `VERBA_MODEL` | `gpt-4o-mini` | default model |
 | `VERBA_BIND` | `127.0.0.1:8477` | listen address (`:0` lets the OS choose; the chosen port is printed) |
 | `VERBA_WEB_DIR` | `web/dist` | static files |
-| `VERBA_STORE` | `config.local.json` | where the API key, model and base URL are saved (git-ignored) |
 
 The OpenAI API key is entered in **Settings → AI connection**, stored only on the
 server (in memory, and saved to the local `VERBA_STORE` file so it survives
