@@ -1,6 +1,6 @@
 # Verba tasks
 
-Last updated: 10 December 2026  
+Last updated: 12 December 2026  
 Owner: Architect  
 Only this document's explicit approval fields authorize work. Proposals, review findings and tool-permission grants do not expand scope.
 
@@ -280,13 +280,18 @@ These entries are findings, not authorization. Each future task must receive its
 **Verification:** 52 frontend tests pass; frontend build passes; menu/action/shortcut wiring read back. Clipboard and menu behaviour were not exercised in a browser.  
 **PO acceptance:** Pending.
 
-### D-022 — Tauri desktop scaffold + GitHub Actions build: implemented (CI-unverified)
+### D-022 — Tauri desktop scaffold + GitHub Actions build: implemented; CI build verified
 
 **Approval:** Product Owner plan approval and instruction "Implement the scaffold", 11 December 2026.  
 **Scope:** new `src-tauri/` crate (`Cargo.toml`, `Cargo.lock`, `build.rs`, `tauri.conf.json`, `capabilities/default.json`, `src/main.rs`, `icons/`), `art/verba-icon.png`, `.github/workflows/build-desktop.yml`, extended `docs/desktop.md` (it already existed; nothing was replaced), root `Cargo.toml` `exclude = ["src-tauri"]`, `.gitignore` additions. No changes to `crates/` or `web/src`.  
 **Behaviour:** the shell spawns `verba-server.exe` hidden (`CREATE_NO_WINDOW`) with `VERBA_BIND=127.0.0.1:0`, reads the printed loopback address from stderr, opens a WebView2 window on it, stores settings in `%APPDATA%\com.noble.verba\config.local.json`, and kills the server on exit. CI builds the MSVC server sidecar and Tauri MSI/NSIS installers.  
-**Verification:** 136 Rust tests, 52 frontend tests and both builds pass; `src-tauri` lockfile resolves (415 packages); both JSON configs parse; all referenced icons exist; `rustfmt` clean. The Tauri shell and bundling are **not compiled locally** (GNU-only machine) and remain CI-unverified until the first workflow run.  
-**Known risks:** first CI run may need 1–2 fixes (Tauri bundler/resource map, WiX/NSIS downloads); installers are unsigned (SmartScreen); placeholder icon until a logo is supplied.  
+**Verification:** 136 Rust tests, 52 frontend tests and both builds pass; `src-tauri` lockfile resolves (415 packages); both JSON configs parse; all referenced icons exist; `rustfmt` clean. The Tauri shell and bundling are **not compiled locally** (GNU-only machine); compile and bundling proof comes from CI only.
+**CI build (12 December 2026):** run #3 on `windows-latest` (commit `d9e4534`, "Update main.rs") **succeeded** and uploaded artifact `verba-windows` (8,549,876 bytes, expires 12 March 2027), containing `msi/Verba_0.1.0_x64_en-US.msi` and `nsis/Verba_0.1.0_x64-setup.exe`. Artifacts are workflow artifacts; the workflow does not create a GitHub Release, so nothing appears on the Releases page.
+**Bring-up fixes required before that run:**
+1. `beforeBuildCommand` in `src-tauri/tauri.conf.json` changed from `npm --prefix ../web run build` to `npm --prefix web run build` — Tauri executes the hook from the repository root, so `../web` escaped the checkout to `D:\a\Verba\web`.
+2. `stop_server` in `src-tauri/src/main.rs` now removes the child from the mutex before handling it (`let child = state.0.lock().unwrap().take(); if let Some(mut child) = child { … }`), fixing compile error E0597 where the temporary guard outlived the borrowed `state`.
+A failed attempt was also re-run on the original commit before the config fix reached a run; "re-run jobs" replays the original `head_sha` and cannot pick up later commits.
+**Still unverified:** installing the MSI/EXE on Windows, native window behaviour, hidden sidecar, AppData store, YouTube/clipboard inside WebView2, and clean exit kill. Installers are unsigned (SmartScreen) and use the placeholder icon.
 **PO acceptance:** Pending.
 
 ### D-023 — Target text button green: implemented
@@ -303,6 +308,31 @@ These entries are findings, not authorization. Each future task must receive its
 **Scope:** `web/index.html`; `web/src/dictation.ts`; `web/src/styles.css`.  
 **Change:** removed the Lenient strictness dot together with its update function, listener and CSS; the source URL input (`#srcin`) now uses slightly transparent text (65% ink over transparent), leaving the placeholder unchanged.  
 **Verification:** 52 frontend tests pass; frontend build passes; the served page has no dot and the served CSS contains the softened text rule. Visual check pending.  
+**PO acceptance:** Pending.
+
+### D-025 — Decorative window title bar removed: implemented
+
+**Approval:** Product Owner in-app comment, 12 December 2026: "Remove this. It's not necessary." Scope confirmed as the whole bar ("Remove the whole bar"), 12 December 2026.  
+**Scope:** `web/index.html`; `web/src/styles.css`. No TypeScript, config or docs.  
+**Change:** deleted the `div.title` block (pen icon, `Verba` wordmark, three non-functional min/max/close glyphs) so `.win` now begins with `.menubar`; removed the dead `.title`, `.title b`, `.wc`, `.wc span`, `.wc span:hover` rules and dropped `.title` from the `body.fs` hide-list. No compensating top padding was added, per the Product Owner's choice.  
+**Verification:** 52 frontend tests pass; `npm run build` passes (`tsc --noEmit` clean); post-build `dist/index.html` has `.menubar` as the first child of `.win` and no `title`/`wc` class; built CSS has no `.title`/`.wc` selectors. Live layout, clipping and console cleanliness were not exercised (no browser access); the `id="wc"` element in the status bar is unrelated and untouched.  
+**PO acceptance:** Pending.
+
+### D-026 — Dictation fullscreen: bar gap and panel outline: implemented
+
+**Approval:** Product Owner in-app comments, 12 December 2026 (spacing above the Submit bar; black outline around the Exercise strip's curves plus the white outline above it).  
+**Scope:** `web/src/styles.css` only; two declarations.  
+**Change:** (1) the fullscreen reset already applied to `#c.view.on` is extended to `#d.view.on` (`margin: 0; border: 0; border-radius: 0; box-shadow: none`), so the 32px top radius, 1px border and shadow no longer draw an arc over the Exercise strip; `background` and `backdrop-filter` are unchanged. (2) `body.fs #d .bar` moves from `top: 52px` to `top: 44px`, matching `.exw`'s 12px top padding plus 32px controls, so the Submit bar sits flush under it; `padding-top: 10px` and `border-bottom` are retained.  
+**Verification:** 52 frontend tests pass; `npm run build` passes. The two lines were read back after the edit. No browser/visual verification was possible. The 44px offset is tied to `.exw`'s current height and would need revisiting if its padding or control height changes.  
+**PO acceptance:** Pending.
+
+### D-027 — Picture-in-Picture for local video files: implemented
+
+**Approval:** Product Owner decision, 12 December 2026: asked whether the video could float in a draggable mini window like browsers do, the Product Owner answered "Let's make this for local videos only."  
+**Scope:** `web/index.html`; `web/src/media.ts`; `web/src/dictation.ts`; `web/src/i18n.ts`; `web/src/styles.css`.  
+**Change:** added an icon-only `#pip` transport button (hidden by default) after Auto-pause and an `ic-pip` symbol. `MediaController` gained `canPictureInPicture()`, `isPictureInPicture()` and `togglePictureInPicture()`, `pip` in `MediaState`, enter/leave listeners on video elements, and a safe PiP exit in `destroyPlayer()`. The button is shown only when the source is a local file (`sourceKind === "file"` with `sourceIsVideo`), the element is an `HTMLVideoElement` and `document.pictureInPictureEnabled` is true; `aria-pressed`/`.on`/`.t` follow the real state. French title is "Image dans l'image".  
+**Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; markup, wiring, i18n key and the `#pip[hidden]` rule were read back. Actual floating-window behaviour, visibility across sources and exit-on-switch were not exercised in a browser; WebView2 PiP support is unknown and the guarded path hides the button if unavailable.  
+**Known limitations:** PiP availability is browser/OS dependent; the extra button's fit at narrow widths is unverified; no automated DOM test was added (no new dependencies authorized).  
 **PO acceptance:** Pending.
 
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text

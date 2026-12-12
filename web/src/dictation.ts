@@ -100,6 +100,7 @@ export function createDictation(
     seltx: el<HTMLElement>("seltx"),
     selbar: el<HTMLElement>("selbar"),
     auto: el<HTMLButtonElement>("auto"),
+    pip: el<HTMLButtonElement>("pip"),
     cycann: el<HTMLElement>("cycann"),
   };
   const modal = {
@@ -123,6 +124,7 @@ export function createDictation(
 
   let mediaState: MediaState | null = null;
   let mediaSource = "";
+  let localVideoSource = false;
   let scrubbing = false;
 
   // Auto-pause cycle. "idle" means no countdown is running; "listening" is the
@@ -169,6 +171,7 @@ export function createDictation(
     player.u2.style.left = duration ? `${(state.range.end / duration) * 100}%` : "100%";
     player.ph.style.left = duration ? `${(state.current / duration) * 100}%` : "0%";
     syncPlayerLabels();
+    syncPipButton(state);
     player.pp.querySelector("use")?.setAttribute("href", state.playing ? "#ic-pause" : "#ic-play");
     driveCycle(state);
   });
@@ -708,9 +711,23 @@ export function createDictation(
         : t("Paste a direct media URL (.mp3, .mp4…)");
   }
 
+  /** Show Picture-in-Picture only for local video files the browser supports. */
+  function syncPipButton(state: MediaState): void {
+    player.pip.hidden = !(localVideoSource && media.canPictureInPicture());
+    player.pip.classList.toggle("on", state.pip);
+    player.pip.classList.toggle("t", state.pip);
+    player.pip.setAttribute("aria-pressed", String(state.pip));
+  }
+
   function updateMedia(): void {
     const kind = currentSourceKind();
     const exercise = current();
+    localVideoSource = kind === "file" && exercise.sourceIsVideo;
+    if (!localVideoSource) {
+      player.pip.hidden = true;
+      player.pip.classList.remove("on", "t");
+      player.pip.setAttribute("aria-pressed", "false");
+    }
     const value = kind === "file" ? exercise.sourceUrl : sidebar.srcin.value;
     if (!value) {
       media.destroy();
@@ -728,6 +745,11 @@ export function createDictation(
     const source = `${kind}|${value}|${exercise.sourceIsVideo}`;
     if (source !== mediaSource) {
       media.load(kind, value, range, exercise.sourceIsVideo);
+      // A fresh element always starts outside PiP; clear any pressed state left
+      // by the previous one until the new video reports in.
+      player.pip.hidden = true;
+      player.pip.classList.remove("on", "t");
+      player.pip.setAttribute("aria-pressed", "false");
       mediaSource = source;
     } else {
       // Range edits must not reload the media element: reloading a file would
@@ -891,6 +913,7 @@ export function createDictation(
         resetCycle();
       }
     });
+    player.pip.addEventListener("click", () => void media.togglePictureInPicture());
     player.spd.addEventListener("change", () => {
       media.setSpeed(Number(player.spd.value.replace("×", "")) || 1);
     });

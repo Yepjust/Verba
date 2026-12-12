@@ -13,6 +13,7 @@ export interface MediaState {
   current: number;
   duration: number;
   playing: boolean;
+  pip: boolean;
   range: MediaRange;
 }
 
@@ -175,6 +176,10 @@ export class MediaController {
       this.playing = false;
       this.emit();
     });
+    if (element instanceof HTMLVideoElement) {
+      element.addEventListener("enterpictureinpicture", () => this.emit());
+      element.addEventListener("leavepictureinpicture", () => this.emit());
+    }
     this.host.replaceChildren(element);
     this.el = element;
   }
@@ -283,11 +288,48 @@ export class MediaController {
     return Boolean(this.yt || this.el);
   }
 
+  /** The current media element, but only when it can enter Picture-in-Picture. */
+  private videoElement(): HTMLVideoElement | null {
+    return this.el instanceof HTMLVideoElement ? this.el : null;
+  }
+
+  canPictureInPicture(): boolean {
+    const video = this.videoElement();
+    return (
+      document.pictureInPictureEnabled === true &&
+      video !== null &&
+      !video.disablePictureInPicture &&
+      video.readyState >= 1
+    );
+  }
+
+  isPictureInPicture(): boolean {
+    const video = this.videoElement();
+    return video !== null && document.pictureInPictureElement === video;
+  }
+
+  async togglePictureInPicture(): Promise<void> {
+    const video = this.videoElement();
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement === video) {
+        await document.exitPictureInPicture();
+      } else {
+        await video.requestPictureInPicture();
+      }
+    } catch {
+      // The browser can refuse (unsupported or not ready yet); the emit below
+      // keeps the button in sync with the real state.
+    }
+    this.emit();
+  }
+
   private emit(): void {
     this.onUpdate({
       current: this.currentTime(),
       duration: this.duration(),
       playing: this.playing,
+      pip: this.isPictureInPicture(),
       range: this.range,
     });
   }
@@ -301,6 +343,11 @@ export class MediaController {
         // ignore
       }
       this.yt = null;
+    }
+    if (this.el instanceof HTMLVideoElement && document.pictureInPictureElement === this.el) {
+      document.exitPictureInPicture().catch(() => {
+        // ignore
+      });
     }
     this.el?.pause();
     this.el = null;

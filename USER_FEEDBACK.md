@@ -420,6 +420,39 @@ Each entry should include the date, application location/context, Product Owner 
 **Linked task:** D-024.  
 **Acceptance:** Pending.
 
+## UF-049 — Decorative title bar removed
+
+**Date:** 12 December 2026  
+**Product Owner observation:** in-app comment on `div.title` (text "Verba") at http://127.0.0.1:8477/: "Remove this. It's not necessary." Asked to clarify, the Product Owner chose to remove the whole bar rather than only the wordmark, and not to add compensating top spacing.  
+**Result:** the fake window chrome (pen icon, wordmark, non-functional min/max/close glyphs) and its CSS are gone; the menubar is now the first element in the window. 52 frontend tests and the build pass; visual layout pending the Product Owner.  
+**Linked task:** D-025.  
+**Acceptance:** Pending.
+
+## UF-050 — Windows installers built by GitHub Actions
+
+**Date:** 12 December 2026  
+**Product Owner request:** build Verba as a Windows executable through GitHub Actions, after confirming Tauri cannot compile on the GNU-only local machine.  
+**Two blockers found and fixed:** the Tauri `beforeBuildCommand` used `../web` while the hook runs from the repository root (fixed to `npm --prefix web run build`); and `stop_server` failed to compile with E0597 (child is now removed from the mutex first). A repeat failure was a re-run of the original commit, not the fixed branch.  
+**Result:** run #3 succeeded and produced the `verba-windows` artifact with an MSI and an NSIS EXE. The workflow creates artifacts, not GitHub Releases. Installers are unsigned and untested on a real install.  
+**Linked task:** D-022.  
+**Acceptance:** Pending.
+
+## UF-051 — Dictation fullscreen: bar spacing and panel outline
+
+**Date:** 12 December 2026  
+**Product Owner observations (fullscreen Dictation, top bars revealed):** a strip of space above the Submit/New exercise bar that should connect to the "Exercise" strip; a black outline around the Exercise strip's curves, plus a white outline above it, to be removed or blended into the background.  
+**Result:** the Corrector's fullscreen panel reset now also applies to Dictation (no border, radius or shadow), and the Submit bar's top offset went from 52px to 44px so it sits flush under the Exercise strip. 52 frontend tests and the build pass; visual result pending.  
+**Linked task:** D-026.  
+**Acceptance:** Pending.
+
+## UF-052 — Picture-in-Picture for videos
+
+**Date:** 12 December 2026  
+**Product Owner observation:** on `#mediahost`, asked whether the video could be "incrusted like browsers do — open and play in a minimal window the user can drag around"; then limited the scope: "Let's make this for local videos only."  
+**Result:** a PiP button now appears in the Dictation transport row only for local video files, where the browser supports the API; it toggles the floating window and mirrors the real state. Audio files, YouTube links and direct URLs show no button. 52 frontend tests and the build pass; live behaviour pending the Product Owner.  
+**Linked task:** D-027.  
+**Acceptance:** Pending.
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

@@ -1,6 +1,6 @@
 # Verba project knowledge
 
-Last updated: 22 November 2026  
+Last updated: 12 December 2026  
 Maintainer: Architect  
 Status discipline: see `AGENTS.md`. Source presence, implementation, testing, review and Product Owner acceptance are distinct.
 
@@ -122,9 +122,12 @@ The source for these entries is the existing build guide, current README and the
 | D-019 | Exercise pane background matches the typing area (transparent over the view); Loop is the first player icon. Frontend build passed; served page/CSS verified. Awaiting PO verification. |
 | D-020 | Architecture batch A/B/C: dead-code cleanup; Vitest + pure modules; route/history splits; dialog traps/ARIA; listening countdown; Ctrl+Enter Submit; Settings OK/Cancel semantics. 136 Rust + 52 frontend tests; builds/restart verified. Awaiting PO verification. |
 | D-021 | File menu: Check text (Ctrl+Enter, Corrector-scoped) and Copy corrected text (clipboard with status feedback); editor no longer inserts a newline on Ctrl+Enter. 52 frontend tests + build. Awaiting PO verification. |
-| D-022 | Tauri v2 desktop scaffold (sidecar server, hidden spawn, loopback window, AppData store, icons, docs) + GitHub Actions MSI/NSIS workflow. 136 Rust + 52 frontend tests; lock/JSON/icons verified; Tauri build CI-unverified. Awaiting PO verification. |
+| D-022 | Tauri v2 desktop scaffold (sidecar server, hidden spawn, loopback window, AppData store, icons, docs) + GitHub Actions MSI/NSIS workflow. CI run #3 succeeded (commit `d9e4534`) and uploaded `verba-windows` with MSI + NSIS installers; two bring-up fixes (`beforeBuildCommand` path, `stop_server` E0597). Installing/running the installers is still unverified. Awaiting PO verification. |
 | D-023 | Target text button uses the semantic green accent (border/background/label); layout and status icon unchanged. 52 frontend tests + build. Awaiting PO verification. |
 | D-024 | Lenient strictness dot removed; source URL text softened to 65% ink. 52 frontend tests + build; served files verified. Awaiting PO verification. |
+| D-025 | Decorative window title bar (pen icon, "Verba" wordmark, non-functional window glyphs) and its CSS removed; menubar is now the window's first element. 52 frontend tests + build; post-build markup/CSS verified. Live layout unverified. Awaiting PO verification. |
+| D-026 | Dictation fullscreen: `#d.view.on` now gets the same border/radius/shadow reset as the Corrector panel, and `body.fs #d .bar` moved to `top: 44px` so the Submit bar meets the Exercise strip. 52 frontend tests + build; visual check pending. Awaiting PO verification. |
+| D-027 | Picture-in-Picture for local video files only: hidden-by-default `#pip` transport button, `MediaController` PiP helpers + `pip` in `MediaState`, guarded by `document.pictureInPictureEnabled` and `sourceKind === "file"` + `sourceIsVideo`. 52 frontend tests + build. Browser behaviour and WebView2 support unverified. Awaiting PO verification. |
 | Workflow configuration | Created during W-000. Static validation is recorded in `TASKS.md`; no subagent launch or destructive permission probe was performed. |
 | Rust tests | Source inspection counted 52 declared test functions. A prior session recorded 52 passing tests, but this was not rerun on 22 November 2026 and is not fresh evidence. |
 | Frontend build | A prior session recorded a successful `npm run build`; it was not rerun during workflow creation and source/dist parity is unknown. |

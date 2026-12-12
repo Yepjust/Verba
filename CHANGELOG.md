@@ -1,6 +1,56 @@
 # Verba changelog
 
-This log records significant changes and their evidence separately. “Implemented,” “tested,” “reviewed” and “accepted” are not interchangeable.
+This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
+
+## 12 December 2026 — D-027: Picture-in-Picture for local video files
+
+**Implemented:** a PiP control for Dictation, limited to local video files. New icon-only `#pip` button after Auto-pause, shown only when the source is a local file marked as video, the browser element is an `HTMLVideoElement`, and `document.pictureInPictureEnabled` is true. `MediaController` now exposes `canPictureInPicture()`, `isPictureInPicture()` and `togglePictureInPicture()`, reports `pip` in `MediaState`, listens for enter/leave events, and exits PiP safely when the player is destroyed. Local audio, YouTube iframes and direct URLs never show the control. French title: "Image dans l'image".
+
+**Tested:** 52 frontend tests and the frontend build pass (`tsc --noEmit` clean); button markup, event wiring, i18n key and the `#pip[hidden]` rule were read back.
+
+**Reviewed:** Not independently reviewed (small feature; Developer-only route agreed for low-risk UI work).
+
+**Known gaps:** the floating window, cross-source visibility and exit-on-switch were not exercised in a browser; PiP support in the Tauri/WebView2 build is unknown, and the guarded code simply hides the button where unsupported.
+
+**Product Owner acceptance:** Pending.
+
+## 12 December 2026 — D-026: Dictation fullscreen bars joined; panel outline removed
+
+**Implemented:** the fullscreen reset (`margin`, `border`, `border-radius`, `box-shadow`) that the Corrector panel already received now also applies to `#d.view.on`, removing the rounded border and shadow arc over the Exercise strip; `body.fs #d .bar` moved from `top: 52px` to `top: 44px` so the Submit bar sits flush beneath `.exw`. Background, blur, padding and the bar's bottom divider are unchanged.
+
+**Tested:** 52 frontend tests and the frontend build pass; both edited declarations were read back.
+
+**Reviewed:** Not independently reviewed (two CSS declarations).
+
+**Known gaps:** no rendered/visual check; the 44px offset assumes `.exw`'s current 12px padding plus 32px controls.
+
+**Product Owner acceptance:** Pending.
+
+## 12 December 2026 — D-025: decorative window title bar removed
+
+**Implemented:** deleted the fake window chrome above the menubar — pen icon, "Verba" wordmark and the three non-functional min/max/close glyphs (`div.title`) — and removed its dead CSS (`.title`, `.title b`, `.wc`, `.wc span`, `.wc span:hover`); `.title` no longer appears in the fullscreen hide-list. `.win` now begins with `.menubar`; no top padding was added.
+
+**Tested:** 52 frontend tests and the frontend build pass; post-build `dist/index.html` has `.menubar` as the first child of `.win` with no `title`/`wc` class, and the built CSS contains no `.title`/`.wc` selectors.
+
+**Reviewed:** Not independently reviewed (markup/CSS removal; no TypeScript references).
+
+**Known gaps:** live layout, clipping and console cleanliness were not exercised in a browser.
+
+**Product Owner acceptance:** Pending.
+
+## 12 December 2026 — D-022: Windows installers produced by GitHub Actions
+
+**Implemented (already recorded 11 December):** Tauri v2 desktop shell and the Windows workflow. Two bring-up fixes were needed to make CI compile and bundle:
+- `src-tauri/tauri.conf.json`: `beforeBuildCommand` is now `npm --prefix web run build` (was `../web`; Tauri runs the hook from the repository root, so the old path escaped the checkout).
+- `src-tauri/src/main.rs`: `stop_server` takes the child out of the mutex before handling it, fixing E0597 where the temporary `MutexGuard` outlived the borrowed `state`.
+
+**Tested:** workflow run #3 on `windows-latest` (commit `d9e4534`) succeeded and uploaded `verba-windows` (8.5 MB, expires 12 March 2027) with `msi/Verba_0.1.0_x64_en-US.msi` and `nsis/Verba_0.1.0_x64-setup.exe`. An earlier attempt only appeared to fail again because "re-run jobs" replays the original commit (`66362ea`), not the fixed `main`.
+
+**Reviewed:** Not independently reviewed (build bring-up).
+
+**Known gaps:** installers are unsigned (SmartScreen) and use the placeholder icon; installation, native window, hidden sidecar, AppData store, YouTube/clipboard in WebView2 and exit-kill are unverified. The workflow uploads artifacts only — no GitHub Release is created.
+
+**Product Owner acceptance:** Pending.
 
 ## 11 December 2026 — D-024: Strictness dot removed, source text softened
 
