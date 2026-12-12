@@ -717,6 +717,7 @@ export function createDictation(
     player.pip.classList.toggle("on", state.pip);
     player.pip.classList.toggle("t", state.pip);
     player.pip.setAttribute("aria-pressed", String(state.pip));
+    work.mediahost.classList.toggle("is-pip", state.pip);
   }
 
   function updateMedia(): void {
@@ -727,6 +728,7 @@ export function createDictation(
       player.pip.hidden = true;
       player.pip.classList.remove("on", "t");
       player.pip.setAttribute("aria-pressed", "false");
+      work.mediahost.classList.remove("is-pip");
     }
     const value = kind === "file" ? exercise.sourceUrl : sidebar.srcin.value;
     if (!value) {
@@ -750,6 +752,7 @@ export function createDictation(
       player.pip.hidden = true;
       player.pip.classList.remove("on", "t");
       player.pip.setAttribute("aria-pressed", "false");
+      work.mediahost.classList.remove("is-pip");
       mediaSource = source;
     } else {
       // Range edits must not reload the media element: reloading a file would

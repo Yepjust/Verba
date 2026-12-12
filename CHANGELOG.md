@@ -2,6 +2,58 @@
 
 This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
 
+## 12 December 2026 — D-031 / D-032: PiP collapse via host state; speed control actually moved
+
+**Implemented:** the PiP row collapse now uses an explicit state — `.mediahost.is-pip { height: 0; min-height: 0; overflow: hidden; }`, toggled from `MediaState.pip` in `syncPipButton()` and cleared on source changes — because browsers keep the video's layout box while it floats, so no `min-height` change could work. The speed rule now targets `#spd + .dd`, the custom button `dropdown.ts` inserts after the hidden select, so the visible "1×" pill really moves to the row's right edge.
+
+**Tested:** 52 frontend tests and the frontend build pass; the built CSS (`index-BgLPEO04.css`) contains both rules and the running server serves that bundle.
+
+**Reviewed:** Not independently reviewed (one CSS rule, one class toggle, two resets).
+
+**Known gaps:** browser rendering not exercised; the empty-source branch does not explicitly clear `is-pip` (the host is empty there).
+
+**Product Owner acceptance:** **Accepted 12 December 2026** — visible after a hard reload.
+
+## 12 December 2026 — D-030: playback speed pinned to the right edge
+
+**Superseded by D-032:** the rule targeted the hidden `#spd` select instead of the visible enhanced button, so it had no visible effect.
+
+
+**Tested:** 52 frontend tests and the frontend build pass (clean `tsc --noEmit`); the edited declaration was read back.
+
+**Reviewed:** Not independently reviewed (one CSS declaration).
+
+**Known gaps:** not rendered in a browser; `right: 0` aligns to the row's content edge inside the player's 16px padding, and the centred button cluster shifts slightly right because the selector no longer takes part in the flex flow.
+
+**Product Owner acceptance:** Superseded by D-032.
+
+## 12 December 2026 — D-029: PiP height floor reverted; text reclaims the space
+
+**Implemented:** removed the `min-height: min(38vh, 340px)` that D-028 added to `.mediahost:has(> video, > iframe)`. With a local video floating in PiP the media row collapses and the "Your dictation" textarea uses the space; exiting PiP restores the black area and the video.
+
+**Tested:** 52 frontend tests and the frontend build pass (clean `tsc --noEmit`); the reverted declaration was read back.
+
+**Reviewed:** Not independently reviewed (single CSS declaration revert).
+
+**Known gaps:** not rendered in a browser; browsers that keep the PiP element's layout box may leave some gap because `.mediahost video` still declares its own height.
+
+**Product Owner acceptance:** **Accepted 12 December 2026** — the collapse is now completed by D-031.
+
+## 12 December 2026 — D-028: media area keeps its height during Picture-in-Picture
+
+**Superseded by D-029** on the Product Owner's decision that the text should take the space instead.
+
+
+**Implemented:** `.mediahost:has(> video, > iframe)` now carries `min-height: min(38vh, 340px)`, matching the video's own height. While a local video floats in PiP and the browser stops rendering the element, the black area keeps its size and the dictation textarea no longer jumps up; exiting PiP restores the video into the same area.
+
+**Tested:** 52 frontend tests and the frontend build pass; the edited declaration was read back.
+
+**Reviewed:** Not independently reviewed (single CSS declaration).
+
+**Known gaps:** layout in and out of PiP was not rendered in a browser; the area stays intentionally empty while the video floats.
+
+**Product Owner acceptance:** Superseded by D-029.
+
 ## 12 December 2026 — D-027: Picture-in-Picture for local video files
 
 **Implemented:** a PiP control for Dictation, limited to local video files. New icon-only `#pip` button after Auto-pause, shown only when the source is a local file marked as video, the browser element is an `HTMLVideoElement`, and `document.pictureInPictureEnabled` is true. `MediaController` now exposes `canPictureInPicture()`, `isPictureInPicture()` and `togglePictureInPicture()`, reports `pip` in `MediaState`, listens for enter/leave events, and exits PiP safely when the player is destroyed. Local audio, YouTube iframes and direct URLs never show the control. French title: "Image dans l'image".
@@ -12,7 +64,9 @@ This log records significant changes and their evidence separately. "Implemented
 
 **Known gaps:** the floating window, cross-source visibility and exit-on-switch were not exercised in a browser; PiP support in the Tauri/WebView2 build is unknown, and the guarded code simply hides the button where unsupported.
 
-**Product Owner acceptance:** Pending.
+**Product Owner acceptance:** **Accepted 12 December 2026.**
+
+
 
 ## 12 December 2026 — D-026: Dictation fullscreen bars joined; panel outline removed
 
@@ -24,7 +78,9 @@ This log records significant changes and their evidence separately. "Implemented
 
 **Known gaps:** no rendered/visual check; the 44px offset assumes `.exw`'s current 12px padding plus 32px controls.
 
-**Product Owner acceptance:** Pending.
+**Product Owner acceptance:** **Accepted 12 December 2026.**
+
+
 
 ## 12 December 2026 — D-025: decorative window title bar removed
 
@@ -36,7 +92,9 @@ This log records significant changes and their evidence separately. "Implemented
 
 **Known gaps:** live layout, clipping and console cleanliness were not exercised in a browser.
 
-**Product Owner acceptance:** Pending.
+**Product Owner acceptance:** **Accepted 12 December 2026.**
+
+
 
 ## 12 December 2026 — D-022: Windows installers produced by GitHub Actions
 

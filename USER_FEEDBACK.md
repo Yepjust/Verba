@@ -453,6 +453,47 @@ Each entry should include the date, application location/context, Product Owner 
 **Linked task:** D-027.  
 **Acceptance:** Pending.
 
+## UF-053 — Media area collapsed in Picture-in-Picture
+
+**Date:** 12 December 2026  
+**Product Owner observation:** on `#mediahost`, "The height of the black rectangle is totally minimized and the text typed now occupies that space. However, after clicking the PiP button again, the black rectangle reappears at its original size and the media normally plays inside it."  
+**Result:** the media host now has a height floor equal to the video's height, so the black area stays in place while the video floats and the textarea no longer moves. No placeholder text or button was added, per the report. 52 frontend tests and the build pass; layout pending the Product Owner.  
+**Linked task:** D-028 (follow-up to D-027).  
+**Acceptance:** Pending.
+
+## UF-054 — PiP area: text should take the space
+
+**Date:** 12 December 2026  
+**Product Owner observation:** after D-028 kept the black rectangle, the Product Owner replied "Nope, the black box is still there", then chose the option "Nothing — text takes the space."  
+**Result:** D-028's height floor was removed; the media row now collapses while the local video floats in PiP and the dictation textarea grows into that space, restoring on exit. 52 frontend tests and the build pass; layout pending the Product Owner.  
+**Linked task:** D-029 (supersedes D-028).  
+**Acceptance:** Pending.
+
+## UF-055 — Speed selector to the far right
+
+**Date:** 12 December 2026  
+**Product Owner observation:** on the "1×" speed control in the player transport row: "Move this to the far right of the box."  
+**Result:** the speed selector is now absolutely positioned at the row's right content edge and vertically centred; the transport buttons remain centred as a group. 52 frontend tests and the build pass; visual result pending the Product Owner.  
+**Linked task:** D-030.  
+**Acceptance:** Pending.
+
+## UF-056 — Both changes had no visible effect
+
+**Date:** 12 December 2026  
+**Product Owner observation:** "Nothing's changed in both cases. Are you sure you made the changes necessary?" (PiP area collapse and the 1× position).  
+**Diagnosis:** the speed rule targeted `#spd`, a `<select>` that `dropdown.ts` hides and replaces with an unlabelled `button.in.dd`, so the visible control was never selected; and the PiP row could not collapse because browsers keep the floating video's layout box, making any `min-height` change a no-op. Stale browser caching of `index.html` (no `Cache-Control` header) was also a likely contributor.  
+**Result:** PiP now uses a real `.mediahost.is-pip` state (height 0, overflow hidden), and the speed rule targets `#spd + .dd`. 52 frontend tests and the build pass; the served bundle contains both rules.  
+**Linked tasks:** D-031, D-032 (D-030 superseded).  
+**Acceptance:** **Accepted 12 December 2026.**
+
+## UF-057 — Acceptance after hard reload
+
+**Date:** 12 December 2026  
+**Product Owner decision:** "The hard reload actually worked… so let's go for acceptance."  
+**Interpretation recorded:** the earlier "nothing changed" reports were caused by the browser serving a cached `index.html` (the server sends no `Cache-Control`), not by missing code. On that basis the Product Owner accepted the recent UI items: D-025 (title bar), D-026 (fullscreen bars), D-027 (PiP), D-029 (height-floor revert), D-031 (PiP collapse state) and D-032 (speed control). D-028 and D-030 remain recorded as superseded.  
+**Not accepted by this decision:** D-001–D-024 and V-series items, which retain their previous status; the `Cache-Control` improvement for HTML is proposed but not approved.
+
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

@@ -316,7 +316,7 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Scope:** `web/index.html`; `web/src/styles.css`. No TypeScript, config or docs.  
 **Change:** deleted the `div.title` block (pen icon, `Verba` wordmark, three non-functional min/max/close glyphs) so `.win` now begins with `.menubar`; removed the dead `.title`, `.title b`, `.wc`, `.wc span`, `.wc span:hover` rules and dropped `.title` from the `body.fs` hide-list. No compensating top padding was added, per the Product Owner's choice.  
 **Verification:** 52 frontend tests pass; `npm run build` passes (`tsc --noEmit` clean); post-build `dist/index.html` has `.menubar` as the first child of `.win` and no `title`/`wc` class; built CSS has no `.title`/`.wc` selectors. Live layout, clipping and console cleanliness were not exercised (no browser access); the `id="wc"` element in the status bar is unrelated and untouched.  
-**PO acceptance:** Pending.
+**PO acceptance:** **Accepted 12 December 2026** — Product Owner confirmed the changes were visible once the page was hard-reloaded.
 
 ### D-026 — Dictation fullscreen: bar gap and panel outline: implemented
 
@@ -324,7 +324,7 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Scope:** `web/src/styles.css` only; two declarations.  
 **Change:** (1) the fullscreen reset already applied to `#c.view.on` is extended to `#d.view.on` (`margin: 0; border: 0; border-radius: 0; box-shadow: none`), so the 32px top radius, 1px border and shadow no longer draw an arc over the Exercise strip; `background` and `backdrop-filter` are unchanged. (2) `body.fs #d .bar` moves from `top: 52px` to `top: 44px`, matching `.exw`'s 12px top padding plus 32px controls, so the Submit bar sits flush under it; `padding-top: 10px` and `border-bottom` are retained.  
 **Verification:** 52 frontend tests pass; `npm run build` passes. The two lines were read back after the edit. No browser/visual verification was possible. The 44px offset is tied to `.exw`'s current height and would need revisiting if its padding or control height changes.  
-**PO acceptance:** Pending.
+**PO acceptance:** **Accepted 12 December 2026** — Product Owner confirmed after a hard reload.
 
 ### D-027 — Picture-in-Picture for local video files: implemented
 
@@ -333,7 +333,56 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Change:** added an icon-only `#pip` transport button (hidden by default) after Auto-pause and an `ic-pip` symbol. `MediaController` gained `canPictureInPicture()`, `isPictureInPicture()` and `togglePictureInPicture()`, `pip` in `MediaState`, enter/leave listeners on video elements, and a safe PiP exit in `destroyPlayer()`. The button is shown only when the source is a local file (`sourceKind === "file"` with `sourceIsVideo`), the element is an `HTMLVideoElement` and `document.pictureInPictureEnabled` is true; `aria-pressed`/`.on`/`.t` follow the real state. French title is "Image dans l'image".  
 **Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; markup, wiring, i18n key and the `#pip[hidden]` rule were read back. Actual floating-window behaviour, visibility across sources and exit-on-switch were not exercised in a browser; WebView2 PiP support is unknown and the guarded path hides the button if unavailable.  
 **Known limitations:** PiP availability is browser/OS dependent; the extra button's fit at narrow widths is unverified; no automated DOM test was added (no new dependencies authorized).  
-**PO acceptance:** Pending.
+**PO acceptance:** **Accepted 12 December 2026** — the Product Owner used PiP during verification and accepted the feature after the hard-reload confirmation.
+
+### D-028 — Media area keeps its height during PiP: superseded by D-029
+
+**Approval:** Product Owner report, 12 December 2026: in PiP "the height of the black rectangle is totally minimized and the text typed now occupies that space", returning to normal size when PiP is exited. Interpreted as: keep the area stable; no placeholder text or button requested.  
+**Scope:** `web/src/styles.css` only; one declaration.  
+**Change:** `.mediahost:has(> video, > iframe)` gains `min-height: min(38vh, 340px)` — the same expression the video and iframe already use — so the black area survives the browser dropping the video's rendering in PiP. Audio (`> audio`) and the empty state are not matched.  
+**Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; the edited line was read back. Layout behaviour in and out of PiP was not exercised in a browser.  
+**Known limitations:** the floor is fixed at the current video height (`min(38vh, 340px)`); the area is intentionally empty while the video floats.  
+**Superseded:** the Product Owner rejected the retained black rectangle and chose "Nothing — text takes the space" (12 December 2026); D-029 removed the `min-height`.  
+**PO acceptance:** Superseded.
+
+### D-029 — Revert the PiP height floor: implemented
+
+**Approval:** Product Owner decision, 12 December 2026: "Nothing — text takes the space."  
+**Scope:** `web/src/styles.css` only; one declaration removed.  
+**Change:** removed `min-height: min(38vh, 340px)` from `.mediahost:has(> video, > iframe)`. While a local video floats in PiP the media row now collapses and the dictation textarea takes the space; exiting PiP restores the black area and the video. Audio, YouTube iframes and the empty state are unaffected.  
+**Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; the reverted line was read back. Visual behaviour was not exercised in a browser.  
+**Known limitation:** `.mediahost video` still declares `height: min(38vh, 340px)`, so in browsers that keep the PiP element's layout box the row may not fully collapse; if the Product Owner still sees a gap, a dedicated PiP state would be the next step.  
+**PO acceptance:** **Accepted 12 December 2026** — the collapse is now handled by D-031; the Product Owner accepted the result.
+
+### D-030 — Playback speed pinned to the right edge: superseded by D-032
+
+**Approval:** Product Owner in-app comment, 12 December 2026, on the "1×" speed control: "Move this to the far right of the box."  
+**Scope:** `web/src/styles.css` only; one declaration.  
+**Change:** `.pl .tr #spd` is now `position: absolute; right: 0; top: 50%; transform: translateY(-50%);`, so the speed selector leaves the flex flow and sits at the row's right content edge, vertically centred. Transport buttons remain centred by the unchanged `justify-content: center`.  
+**Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; the edited line was read back. The rendered position was not exercised in a browser.  
+**Notes:** "right: 0" is the row's content edge (inside the player's 16px padding), not the outer border. Removing the selector from the flow also moves the centred button cluster about 40px right of its previous pixels; that follows from keeping the buttons centred. No-overlap at the 620px player width is reasoned from CSS (≈256px of buttons vs 76px selector), not rendered.  
+**Superseded:** the rule targeted `#spd`, which `dropdown.ts` hides (`display: none`); the visible control is an inserted `button.in.dd` with no id, so nothing moved. D-032 targets the real button.  
+**PO acceptance:** Superseded.
+
+### D-031 — PiP collapses the media row via a host state: implemented
+
+**Approval:** Product Owner report, 12 December 2026, that D-028/D-029 had no visible effect ("Nothing's changed in both cases").  
+**Scope:** `web/src/styles.css`; `web/src/dictation.ts`.  
+**Cause:** browsers keep the `<video>` element's layout box while the picture floats in PiP, so no `min-height` change on `.mediahost` could collapse the row.  
+**Change:** added `.mediahost.is-pip { height: 0; min-height: 0; overflow: hidden; }` — `height: 0` rather than `display: none`, so the video stays rendered and keeps playing — and `syncPipButton()` now toggles `is-pip` on `work.mediahost` from `MediaState.pip`, with removal in the non-local-video and fresh-load reset paths.  
+**Verification:** 52 frontend tests pass; `npm run build` passes; the built CSS `index-BgLPEO04.css` contains both the class rule and the corrected speed selector, and the running server serves that bundle. Browser rendering was not exercised.  
+**Known gaps:** the empty-source branch (`media.destroy()` with no URL) does not explicitly remove `is-pip`; the host is empty there, so nothing is visible, and the next load clears it.  
+**PO feedback (12 December 2026):** confirmed visible after a hard reload; the Product Owner accepted the result.  
+**PO acceptance:** **Accepted 12 December 2026.**
+
+### D-032 — Speed control actually pinned: implemented
+
+**Approval:** Product Owner report, 12 December 2026 ("Nothing's changed in both cases").  
+**Scope:** `web/src/styles.css` only; one selector.  
+**Change:** `.pl .tr #spd { … }` → `.pl .tr #spd + .dd { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }`, targeting the enhanced button that `dropdown.ts::enhanceSelect()` inserts after the hidden select. Scoped to the player row, so no other dropdown is affected.  
+**Verification:** 52 frontend tests pass; build passes; the built CSS contains `.pl .tr #spd+.dd{position:absolute;right:0;top:50%;transform:translateY(-50%)}` and the server serves that bundle.  
+**PO feedback (12 December 2026):** confirmed visible after a hard reload; the Product Owner accepted the result.  
+**PO acceptance:** **Accepted 12 December 2026.**
 
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text
 
