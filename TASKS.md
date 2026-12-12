@@ -384,6 +384,25 @@ A failed attempt was also re-run on the original commit before the config fix re
 **PO feedback (12 December 2026):** confirmed visible after a hard reload; the Product Owner accepted the result.  
 **PO acceptance:** **Accepted 12 December 2026.**
 
+### D-033 — Open dropdown follows the selected row: implemented
+
+**Approval:** Product Owner in-app comment, 12 December 2026, on the model listbox (`#dm`): with a long list, arrow keys changed the pill text but the list's highlight and scroll position stayed behind.  
+**Scope:** `web/src/dropdown.ts` only.  
+**Change:** added `syncOpenMenu()` (re-applies `.on`, `aria-selected` and the `✓` to the selected row and scrolls it into view inside the menu) and `scrollRowIntoView()` (sets `menu.scrollTop` only, never the page). `pick()` calls the sync when that button's menu is open; opening a menu scrolls the current selection into view. Hover, wheel, Enter/Escape/outside-click and the closed-menu arrow behaviour are unchanged.  
+**Verification:** 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`; the new helpers and call sites were read back. Real menu geometry and keyboard/mouse behaviour were not exercised in a browser; no automated test covers `dropdown.ts`.  
+**Known limitation:** the selected row is centred in the menu rather than minimally scrolled, so each arrow step shifts the list by one row once scrolling starts; if the Product Owner prefers minimal scrolling, that is a small follow-up.  
+**PO acceptance:** Pending.
+
+### D-034 — About text rewritten for Corrector + Dictation: implemented
+
+**Approval:** Product Owner instruction, 12 December 2026, with the English approved in principle and the French supplied verbatim: the About must show that Verba helps English and French learners improve their writing (Corrector) and practise listening and writing (Dictation). Supersedes the wording clause of D-012; the Author line stays.  
+**Scope:** `web/index.html` (`#pg-about`, three paragraphs); `web/src/i18n.ts` (three About keys and French values).  
+**English shown in the About tab (Product Owner's final text, 12 December 2026):** (1) "Verba helps English and French learners improve their writing and listening." (2) "The Corrector helps learners improve their writing. Just type or paste your text and choose how much help you want: fix my grammar, make it read better, or make it sound native. Verba highlights each correction with a short, simple explanation, so you can accept only the changes that feel right and understand why they were suggested." (3) "Dictation helps learners practice listening and writing. Listen to a passage in English or French, type what you hear, and submit it to get a score with corrections."  
+**French:** the Product Owner's three sentences, reproduced verbatim, including `saisis` in paragraph 3.  
+**Verification:** a backreference check confirms all three `data-i18n` attributes match their element text character-for-character; no old About sentence or French fragment remains in `web/` or `dist`; 52 frontend tests pass; `npm run build` passes with clean `tsc --noEmit`. Browser rendering and the live EN/FR switch were not exercised.  
+**Typo correction (Product Owner approved, same day):** French paragraph 3 now reads "… saisit ce qu'il entend …" (was `saisis`); the rebuilt bundle `index-Dc4iCBVT.js` contains `saisit` and no `saisis`.  
+**PO acceptance:** Pending.
+
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text
 
 **Task status:** **Accepted by Product Owner on 23 November 2026** after delegated Architect/builder verification.  

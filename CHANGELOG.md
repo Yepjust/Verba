@@ -2,6 +2,32 @@
 
 This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
 
+## 12 December 2026 — D-034: About text rewritten for the Corrector and Dictation
+
+**Implemented:** replaced the three About paragraphs and their French translations. The English is the Product Owner's final text: Verba helps English and French learners improve their writing and listening; the Corrector paragraph explains typing/pasting, the three help levels and the short per-change explanation, so only the changes that feel right are accepted and the reason is understood; the Dictation paragraph explains listening to a passage in English or French, typing what is heard and submitting for a score with corrections. The French values are the Product Owner's sentences, with `saisis` corrected to `saisit` on their approval. The Author line is unchanged.
+
+**Tested:** a backreference check confirms the three `data-i18n` keys match their rendered English text exactly; no old About wording or French fragment remains in `web/` or `dist`; 52 frontend tests and the frontend build pass.
+
+**Reviewed:** Not independently reviewed (copy change).
+
+**Follow-up:** the Product Owner approved correcting `saisis` to `saisit` in French paragraph 3; the rebuilt bundle (`index-Dc4iCBVT.js`) contains `saisit` and no `saisis`.
+
+**Known gaps:** browser rendering and the live EN/FR toggle were not exercised.
+
+**Product Owner acceptance:** Pending.
+
+## 12 December 2026 — D-033: open dropdown follows the selected row
+
+**Implemented:** the shared enhanced dropdown now keeps its open menu in step with the selection. `syncOpenMenu()` re-applies the `.on` highlight, `aria-selected` and the `✓` to the selected row and scrolls it into view inside the menu; `pick()` calls it while the menu is open; opening a menu scrolls the current selection into view. Only the menu scrolls — the page does not move — and hover, wheel, Enter/Escape/outside-click behaviour is unchanged.
+
+**Tested:** 52 frontend tests and the frontend build pass (clean `tsc --noEmit`); the helpers and call sites were read back.
+
+**Reviewed:** Not independently reviewed (shared UI helper).
+
+**Known gaps:** not rendered in a browser and no automated test covers `dropdown.ts`; the row is centred rather than minimally scrolled.
+
+**Product Owner acceptance:** Pending.
+
 ## 12 December 2026 — D-031 / D-032: PiP collapse via host state; speed control actually moved
 
 **Implemented:** the PiP row collapse now uses an explicit state — `.mediahost.is-pip { height: 0; min-height: 0; overflow: hidden; }`, toggled from `MediaState.pip` in `syncPipButton()` and cleared on source changes — because browsers keep the video's layout box while it floats, so no `min-height` change could work. The speed rule now targets `#spd + .dd`, the custom button `dropdown.ts` inserts after the hidden select, so the visible "1×" pill really moves to the row's right edge.

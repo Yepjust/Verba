@@ -18,6 +18,29 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closeMenus();
 });
 
+/** Centre a row inside the open menu without moving the page. */
+function scrollRowIntoView(menu: HTMLElement, row: HTMLElement | undefined): void {
+  if (!row) return;
+  menu.scrollTop =
+    row.offsetTop - menu.clientHeight / 2 + row.offsetHeight / 2;
+}
+
+/** Move the open menu's highlight and check mark onto the selected row. */
+function syncOpenMenu(button: HTMLButtonElement, index: number): void {
+  if (openButton !== button) return;
+  const menu = document.getElementById("dm");
+  if (!menu) return;
+  const rows = menu.querySelectorAll<HTMLElement>(".mi");
+  rows.forEach((row) => {
+    const selected = Number(row.dataset.i) === index;
+    row.classList.toggle("on", selected);
+    row.setAttribute("aria-selected", String(selected));
+    const check = row.querySelector("em");
+    if (check) check.textContent = selected ? "✓" : "";
+  });
+  scrollRowIntoView(menu, rows[index]);
+}
+
 export function enhanceSelect(select: HTMLSelectElement): void {
   if (select.dataset.enhanced === "1") return;
   select.dataset.enhanced = "1";
@@ -48,6 +71,7 @@ export function enhanceSelect(select: HTMLSelectElement): void {
     const clamped = Math.max(0, Math.min(select.options.length - 1, index));
     select.selectedIndex = clamped;
     sync();
+    syncOpenMenu(button, clamped);
     select.dispatchEvent(new Event("change", { bubbles: true }));
   };
 
@@ -81,6 +105,10 @@ export function enhanceSelect(select: HTMLSelectElement): void {
     document.body.append(menu);
     openButton = button;
     button.setAttribute("aria-expanded", "true");
+    scrollRowIntoView(
+      menu,
+      menu.children[select.selectedIndex] as HTMLElement | undefined,
+    );
   });
 
   button.addEventListener("keydown", (event) => {

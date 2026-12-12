@@ -494,6 +494,24 @@ Each entry should include the date, application location/context, Product Owner 
 **Not accepted by this decision:** D-001–D-024 and V-series items, which retain their previous status; the `Cache-Control` improvement for HTML is proposed but not approved.
 
 
+## UF-058 — Model dropdown did not follow keyboard selection
+
+**Date:** 12 December 2026  
+**Product Owner observation:** on the model listbox `#dm`: "When the user uses a mouse or direction keys, scroll down each model selected, in the direction they are scrolling… the names would change in the text box, but not in list, nor would the blue highlight shine over the model selected while scrolling."  
+**Result:** the shared dropdown now re-applies the highlight, `✓` and `aria-selected` to the selected row and scrolls that row into view inside the open menu; reopening the menu also brings the current selection into view. 52 frontend tests and the build pass; live menu behaviour pending.  
+**Linked task:** D-033.  
+**Acceptance:** Pending.
+
+## UF-059 — About rewritten for Corrector and Dictation
+
+**Date:** 12 December 2026  
+**Product Owner instruction:** the old About predates Dictation. Rewrite it so it highlights that Verba helps English and French learners improve their writing (Corrector) and practise listening and writing (Dictation). The English was approved after an adjustment request: "The English version is great. But rewrite it to adjust to the French version below", followed by the exact French text with the instruction to follow it.  
+**Result:** three new English paragraphs and the Product Owner's three French sentences (verbatim, including `saisis` in paragraph 3) replaced the old About copy; the Author line is unchanged. 52 frontend tests and the build pass; live rendering and language switching pending.  
+**Follow-up 1:** the Product Owner approved the typo correction ("Oh yes, please correct the typo. My bad."); French paragraph 3 now reads `saisit`, verified in the rebuilt bundle.  
+**Follow-up 2:** the Product Owner supplied the final English wording (three paragraphs starting "Verba helps English and French learners improve their writing and listening."); it replaced the earlier draft and was verified in the rebuilt bundle (`index-D01C_rrk.js`). The French was not changed.  
+**Linked task:** D-034 (supersedes D-012's wording clause).  
+**Acceptance:** Pending.
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

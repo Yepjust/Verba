@@ -81,12 +81,12 @@ const FR: Record<string, string> = {
   "Author": "Auteur",
   "Interface language": "Langue de l'interface",
   "Dictation player": "Lecteur de dictée",
-  "Verba is a writing tool for non-native speakers who want to write with confidence.":
-    "Verba est un outil de correction de texte pensé pour les personnes souhaitant écrire avec assurance en anglais ou en français.",
-  "You paste or type your text, choose how much help you want (fix my grammar, make it read better, or make it sound native), and Verba highlights each change with a plain-language explanation, so you accept only what you want and learn why.":
-    "Saisissez ou collez votre texte, choisissez le niveau de correction souhaité (corriger ma grammaire, mieux écrire, ou écrire comme un natif), et Verba surligne chaque correction à effectuer assortie d'une explication en langage clair.",
-  "A dictation tool is planned too: listen, type what you hear, and get scored.":
-    "Des fonctionnalitées de dictée sont aussi prévues pour vous permettre d'exercer votre grammaire et orthographe.",
+  "Verba helps English and French learners improve their writing and listening.":
+    "Verba est un outil qui aide les apprenants de l'anglais et du français à mieux écrire et écouter.",
+  "The Corrector helps learners improve their writing. Just type or paste your text and choose how much help you want: fix my grammar, make it read better, or make it sound native. Verba highlights each correction with a short, simple explanation, so you can accept only the changes that feel right and understand why they were suggested.":
+    "Le Correcteur aide l'apprenant à améliorer sa rédaction : il suffit de saisir ou coller son texte, choisir le niveau d'aide souhaité (corriger ma grammaire, mieux écrire ou écrire comme un natif) et Verba surligne chaque correction accompagnée d'une explication simple, pour que l'apprenant n'accepte que ce qui lui semble approprié et comprenne pourquoi la correction lui a été proposée.",
+  "Dictation helps learners practice listening and writing. Listen to a passage in English or French, type what you hear, and submit it to get a score with corrections.":
+    "La Dictée lui permet de travailler l'écoute et la rédaction : il écoute un passage en anglais ou en français, saisit ce qu'il entend, le soumet et obtient un score assorti de corrections.",
 
   // Modes
   "Correct my grammar": "Corriger ma grammaire",
