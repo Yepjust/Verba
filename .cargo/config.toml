@@ -1,0 +1,12 @@
+# Verba pins the GNU toolchain because the MSVC target is not usable on the
+# current development machine (rustup reports rustc.exe/cargo.exe as "not
+# applicable" to stable-x86_64-pc-windows-msvc). rust-lld plus the GNU
+# self-contained runtime are bundled with the toolchain, so no external
+# linker (gcc/mingw) is required.
+
+[build]
+target = "x86_64-pc-windows-gnu"
+
+[target.x86_64-pc-windows-gnu]
+linker = "rust-lld"
+rustflags = ["-Clink-self-contained=yes"]

@@ -1,0 +1,22 @@
+[package]
+name = "verba-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "verba-server"
+path = "src/main.rs"
+
+[dependencies]
+verba-schema.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+async-stream = "0.3"
+async-trait = "0.1"
+futures = "0.3"
+tower-http = { version = "0.6", features = ["fs"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }

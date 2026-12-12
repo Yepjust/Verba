@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Verba</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;800&display=swap" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="ic-pen" viewBox="0 0 16 16"><path d="M3 13l1-3.5L11 2.5 13.5 5l-7 7z" /></symbol>
+      <symbol id="ic-mic" viewBox="0 0 16 16"><rect x="6" y="2" width="4" height="7" rx="2" /><path d="M4 8a4 4 0 008 0M8 12v2" /></symbol>
+      <symbol id="ic-chk" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3L13 4.5" /></symbol>
+      <symbol id="ic-spin" viewBox="0 0 16 16"><path d="M8 1.5a6.5 6.5 0 1 1-6.5 6.5" /></symbol>
+      <symbol id="ic-undo" viewBox="0 0 16 16"><path d="M6 3L2.5 6.5 6 10M2.5 6.5H10a3.5 3.5 0 010 7H7" /></symbol>
+      <symbol id="ic-redo" viewBox="0 0 16 16"><path d="M10 3l3.5 3.5L10 10M13.5 6.5H6a3.5 3.5 0 000 7h3" /></symbol>
+      <symbol id="ic-set" viewBox="0 0 16 16"><path d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7" /><circle cx="10.5" cy="4.5" r="1.5" /><circle cx="5.5" cy="11.5" r="1.5" /></symbol>
+      <symbol id="ic-pnl" viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="10" rx="1" /><path d="M10 3v10" /></symbol>
+      <symbol id="ic-fs" viewBox="0 0 16 16"><path d="M3 6V3h3M13 6V3h-3M3 10v3h3M13 10v3h-3" /></symbol>
+      <symbol id="ic-fx" viewBox="0 0 16 16"><path d="M6 3v3H3M10 3v3h3M6 13v-3H3M10 13v-3h3" /></symbol>
+      <symbol id="ic-cv" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" /></symbol>
+      <symbol id="ic-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" /></symbol>
+      <symbol id="ic-mn" viewBox="0 0 16 16"><path d="M3 8h10" /></symbol>
+      <symbol id="ic-mx" viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" /></symbol>
+      <symbol id="ic-play" viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z" /></symbol>
+      <symbol id="ic-pause" viewBox="0 0 16 16"><path d="M5 3v10M11 3v10" /></symbol>
+      <symbol id="ic-rep" viewBox="0 0 16 16"><path d="M4 3v10M13 3L6.5 8 13 13z" /></symbol>
+      <symbol id="ic-loop" viewBox="0 0 16 16"><path d="M3 7V6a2 2 0 012-2h7l-2-2M13 9v1a2 2 0 01-2 2H4l2 2" /></symbol>
+      <symbol id="ic-auto" viewBox="0 0 16 16"><path d="M2.5 4l5 4-5 4zM10.5 4v8M14 4v8" /></symbol>
+      <symbol id="ic-b5" viewBox="0 0 16 16"><path d="M3 8a5 5 0 105-5H5M5 1L3 3l2 2" /><text x="8" y="10.5" font-size="5.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Inter,sans-serif">5</text></symbol>
+      <symbol id="ic-f5" viewBox="0 0 16 16"><path d="M13 8a5 5 0 11-5-5h3M11 1l2 2-2 2" /><text x="8" y="10.5" font-size="5.5" text-anchor="middle" fill="currentColor" stroke="none" font-family="Inter,sans-serif">5</text></symbol>
+      <symbol id="ic-up" viewBox="0 0 16 16"><path d="M8 10V2M5 5l3-3 3 3M3 11v2h10v-2" /></symbol>
+      <symbol id="ic-yt" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="2.5" /><path d="M6.5 6.5l3 1.5-3 1.5z" /></symbol>
+      <symbol id="ic-timer" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5" /><path d="M8 5.5v3l2 1.2M6 1.5h4" /></symbol>
+    </defs>
+  </svg>
+
+  <div class="win">
+    <div class="title">
+      <svg class="i"><use href="#ic-pen" /></svg>
+      <b>Verba</b>
+      <div class="wc" aria-hidden="true"><span><svg class="i"><use href="#ic-mn" /></svg></span><span><svg class="i"><use href="#ic-mx" /></svg></span><span><svg class="i"><use href="#ic-x" /></svg></span></div>
+    </div>
+    <div class="menubar" id="mbar"></div>
+    <div class="tabs">
+      <button class="tab on" data-v="c"><svg class="i"><use href="#ic-pen" /></svg><span data-i18n="Corrector">Corrector</span></button>
+      <button class="tab" data-v="d"><svg class="i"><use href="#ic-mic" /></svg><span data-i18n="Dictation">Dictation</span></button>
+    </div>
+
+    <section class="view on" id="c">
+      <div class="bar">
+        <button class="b p" id="chk"><svg class="i chk-idle"><use href="#ic-chk" /></svg><svg class="i chk-load"><use href="#ic-spin" /></svg><span data-i18n="Check">Check</span></button>
+        <span class="vs"></span>
+        <button class="b sq" id="undo" data-i18n-ti="Undo" title="Undo"><svg class="i"><use href="#ic-undo" /></svg></button>
+        <button class="b sq" id="redo" data-i18n-ti="Redo" title="Redo"><svg class="i"><use href="#ic-redo" /></svg></button>
+        <span class="vs"></span>
+        <button class="b o" id="mode" aria-haspopup="true"><span data-i18n="Mode:">Mode:</span> <b id="mv">Correct</b><svg class="i"><use href="#ic-cv" /></svg></button>
+        <span class="sp"></span>
+        <button class="b sq o" id="sb" data-i18n-ti="Settings" title="Settings"><svg class="i"><use href="#ic-set" /></svg></button>
+        <button class="b sq t on" id="tp" aria-pressed="true" data-i18n-ti="Issues panel (Ctrl+I)" title="Issues panel (Ctrl+I)"><svg class="i"><use href="#ic-pnl" /></svg></button>
+        <button class="b sq t" id="fs" data-i18n-ti="Full screen (F11)" title="Full screen (F11)"><svg class="i"><use href="#ic-fs" /></svg></button>
+      </div>
+      <div class="body">
+        <div class="edwrap">
+          <div class="ed" id="ed" contenteditable="true" spellcheck="false" role="textbox" aria-multiline="true" data-i18n-ar="Text to check" aria-label="Text to check"></div>
+        </div>
+        <aside class="side" id="side">
+          <div class="sh"><span data-i18n="Issues">Issues</span> <span id="n"></span></div>
+          <div id="il"></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="view" id="d">
+      <div class="exw">
+        <div class="ex" id="ex"></div>
+        <button class="b sq t" id="dsb" data-i18n-ti="Settings" title="Settings"><svg class="i"><use href="#ic-set" /></svg></button>
+        <button class="b sq t" id="fs2" data-i18n-ti="Full screen (F11)" title="Full screen (F11)"><svg class="i"><use href="#ic-fs" /></svg></button>
+      </div>
+      <div class="bar">
+        <button class="b sq t on" id="pc" aria-pressed="true" data-i18n-ti="Hide Exercise panel" title="Hide Exercise panel"><svg class="i"><use href="#ic-pnl" /></svg></button>
+        <span class="vs"></span>
+        <button class="b p" id="sub"><span data-i18n="Submit">Submit</span><span class="kbd" aria-hidden="true">Ctrl+Enter</span></button>
+        <button class="b o" id="again" hidden><span data-i18n="Edit & resubmit">Edit &amp; resubmit</span></button>
+        <span class="vs"></span>
+        <button class="b o" id="nw"><span data-i18n="New exercise">New exercise</span></button>
+      </div>
+      <div class="dg">
+        <div class="pane">
+          <div class="sh"><span data-i18n="Exercise">Exercise</span></div>
+
+          <div class="card">
+            <div class="card-h c-content"><svg class="i"><use href="#ic-pen" /></svg><span data-i18n="Target text">Target text</span></div>
+            <div class="f">
+              <button class="b o" id="tgb"><span data-i18n="Edit…">Edit…</span><b id="tgs" class="tstat no" aria-label="Not confirmed"><svg class="i"><use href="#ic-x" /></svg></b></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h c-source"><svg class="i"><use href="#ic-yt" /></svg><span data-i18n="Media source">Media source</span></div>
+            <div class="f"><label><span data-i18n="Source">Source</span></label>
+              <select class="in" id="srcsel" data-icon="ic-play">
+                <option data-i18n="YouTube link">YouTube link</option>
+                <option data-i18n="Audio / video file">Audio / video file</option>
+                <option data-i18n="Direct URL">Direct URL</option>
+              </select>
+            </div>
+            <div class="f" id="srcl"><input class="in" id="srcin" data-i18n-ph="Paste a YouTube link" placeholder="Paste a YouTube link" /></div>
+            <div class="f" id="srcf" hidden>
+              <input type="file" id="fl" accept="audio/*,video/*" hidden />
+              <button class="b o" id="flb" style="width:100%;justify-content:space-between"><span data-i18n="Choose file…">Choose file…</span><b class="upic" aria-hidden="true"><svg class="i"><use href="#ic-up" /></svg></b></button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-h c-timing"><svg class="i"><use href="#ic-timer" /></svg><span data-i18n="Timing &amp; range">Timing &amp; range</span></div>
+            <div class="f timerow">
+              <div class="time start">
+                <label><span><svg class="i"><use href="#ic-timer" /></svg><span data-i18n="Start">Start</span></span></label>
+                <input id="tstart" value="00:00" />
+              </div>
+              <div class="time end">
+                <label><span><svg class="i"><use href="#ic-timer" /></svg><span data-i18n="End">End</span></span></label>
+                <input id="tend" value="00:00" />
+              </div>
+            </div>
+            <div class="f">
+              <label><span data-i18n="Strictness">Strictness</span></label>
+              <div class="rowwrap"><select class="in" id="tstrict" data-icon="ic-set"><option value="lenient" data-i18n="Lenient">Lenient</option><option value="strict" data-i18n="Strict">Strict</option></select></div>
+            </div>
+            <div class="f duorow">
+              <div class="duocell">
+                <label><span data-i18n="Listen for">Listen for</span></label>
+                <div class="stepper"><button type="button" class="stepbtn" data-step="-1" data-field="tlisten" aria-label="Decrease" data-i18n-ar="Decrease">−</button><input class="stepval" id="tlisten" type="number" min="5" max="30" value="7" inputmode="numeric" aria-label="Listen for" data-i18n-ar="Listen for" /><span class="stepunit">s</span><button type="button" class="stepbtn" data-step="1" data-field="tlisten" aria-label="Increase" data-i18n-ar="Increase">+</button></div>
+              </div>
+              <div class="duocell">
+                <label><span data-i18n="Type for">Type for</span></label>
+                <div class="stepper"><button type="button" class="stepbtn" data-step="-1" data-field="ttype" aria-label="Decrease" data-i18n-ar="Decrease">−</button><input class="stepval" id="ttype" type="number" min="5" max="60" value="30" inputmode="numeric" aria-label="Type for" data-i18n-ar="Type for" /><span class="stepunit">s</span><button type="button" class="stepbtn" data-step="1" data-field="ttype" aria-label="Increase" data-i18n-ar="Increase">+</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="main">
+          <div id="mediahost" class="mediahost"></div>
+          <div class="two">
+            <div class="col">
+              <div class="ch" id="rh" data-i18n="Your dictation">Your dictation</div>
+              <textarea class="ta" id="ty" spellcheck="false" autocorrect="off" autocapitalize="off" data-i18n-ph="Type what you hear…" placeholder="Type what you hear…"></textarea>
+              <div class="rs" id="rs" hidden></div>
+            </div>
+          </div>
+          <div class="pl" id="player">
+            <div class="ph">
+              <span class="pname" id="pname">Audio</span>
+              <span class="tm" id="tm">00:00 / 00:00</span>
+            </div>
+            <div class="tl" id="tl"><i id="tli"></i><span class="brk start" id="tlu1" aria-hidden="true"></span><span class="brk end" id="tlu2" aria-hidden="true"></span><span class="ph" id="tlp" aria-hidden="true"></span><span class="tip" id="tt" hidden></span></div>
+            <div class="tr">
+              <button class="b sq t" id="lp" aria-pressed="false" data-i18n-ti="Loop" title="Loop"><svg class="i"><use href="#ic-loop" /></svg></button>
+              <button class="b sq" id="b5" data-i18n-ti="Back 5 seconds (F7 / Num 4)" title="Back 5 seconds (F7 / Num 4)"><svg class="i"><use href="#ic-b5" /></svg></button>
+              <button class="b sq" id="rep" data-i18n-ti="Restart segment" title="Restart segment"><svg class="i"><use href="#ic-rep" /></svg></button>
+              <button class="b sq o" id="pp" data-i18n-ti="Play / pause (F8 / Num 5)" title="Play / pause (F8 / Num 5)"><svg class="i"><use href="#ic-play" /></svg></button>
+              <button class="b sq" id="f5" data-i18n-ti="Forward 5 seconds (F9 / Num 6)" title="Forward 5 seconds (F9 / Num 6)"><svg class="i"><use href="#ic-f5" /></svg></button>
+              <button class="b sq t" id="auto" aria-pressed="false" data-i18n-ti="Auto-pause" title="Auto-pause"><svg class="i"><use href="#ic-auto" /></svg></button>
+              <span class="sp"></span>
+              <select class="in" id="spd" data-i18n-ti="Playback speed" title="Playback speed"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select>
+            </div>
+            <div class="sel" id="sel"><i id="selbar"></i><span id="seltx">No segment selected</span></div>
+            <span id="cycann" class="sr" aria-live="polite"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="status" id="status">
+      <span><span class="dot" id="dot"></span><span id="st" data-i18n="Ready">Ready</span></span>
+      <span id="wc"></span>
+      <div class="r">
+        <span class="lang" id="lang" data-i18n-ti="Change language" title="Change language" tabindex="0" role="button">English ▾</span>
+        <span class="lang" id="tlang" data-i18n-ti="Writing language" title="Writing language" tabindex="0" role="button">Text: English ▾</span>
+        <span class="lang" id="aim" data-i18n-ti="AI model" title="AI model" tabindex="0" role="button"><span class="dot"></span><span data-i18n="AI ·">AI ·</span><span id="amn">…</span> ▾</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="pop" id="pop" popover="manual">
+    <div id="pt" class="pmeta"></div>
+    <h4><s id="po"></s> → <span id="pf"></span></h4>
+    <div id="pw" class="pwhy"></div>
+    <div class="prow"><button class="b p" id="ac"><span data-i18n="Accept">Accept</span></button><button class="b o" id="ds"><span data-i18n="Dismiss">Dismiss</span></button></div>
+  </div>
+
+  <div class="dlg" id="tdlg" hidden>
+    <div class="box" style="width:560px;height:400px" role="dialog" aria-modal="true" aria-label="Target text">
+      <div class="dt"><b data-i18n="Target text">Target text</b></div>
+      <div class="note" data-i18n="YouTube captions (manual retrieval) – copy the transcript and paste it here">YouTube captions (manual retrieval) – copy the transcript and paste it here</div>
+      <div class="tf"><button class="b o" id="tfetch"><span data-i18n="Fetch transcript">Fetch transcript</span></button></div>
+      <textarea class="ta" id="tg" style="border-bottom:1px solid var(--ln)">Il était une fois, dans une forêt.</textarea>
+      <div class="df"><span id="tgc" class="hint"></span><button class="b p" id="tok"><span data-i18n="Confirm">Confirm</span></button><button class="b o" id="tcn"><span data-i18n="Cancel">Cancel</span></button></div>
+    </div>
+  </div>
+
+  <div class="dlg" id="dlg" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="dt"><b data-i18n="Settings">Settings</b><span class="b sq" id="dx"><svg class="i"><use href="#ic-x" /></svg></span></div>
+      <div class="db">
+        <div class="nav" id="nav">
+          <div class="on" data-i18n="Defaults">Defaults</div>
+          <div data-i18n="Dictation">Dictation</div>
+          <div data-i18n="Modes">Modes</div>
+          <div data-i18n="Highlights">Highlights</div>
+          <div data-i18n="AI connection">AI connection</div>
+          <div data-i18n="About">About</div>
+        </div>
+        <div class="pg on" id="pg-defaults">
+          <div class="f"><label><span data-i18n="UI language">UI language</span></label><select class="in" id="deflang"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
+          <div class="f"><label><span data-i18n="Writing language">Writing language</span></label><select class="in" id="deftext"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
+          <div class="f"><label><span data-i18n="Default mode">Default mode</span></label><select class="in" id="defmode"></select></div>
+          <div class="f"><button class="b o" id="defreset"><span data-i18n="Reset to defaults">Reset to defaults</span></button></div>
+        </div>
+        <div class="pg" id="pg-dictation">
+          <div class="f"><label><span data-i18n="Default listen time (seconds)">Default listen time (seconds)</span></label><input class="in" id="deflisten" type="number" min="5" max="30" value="7" /></div>
+          <div class="f"><label><span data-i18n="Default typing time (seconds)">Default typing time (seconds)</span></label><input class="in" id="deftype" type="number" min="5" max="60" value="30" /></div>
+          <div class="f"><button class="b o" id="ddefreset"><span data-i18n="Reset to defaults">Reset to defaults</span></button></div>
+        </div>
+        <div class="pg" id="pg-modes">
+          <div class="f"><label><span data-i18n="Correct my grammar">Correct my grammar</span></label><select class="in" id="opt-correct"><option value="minimal" data-i18n="Minimal">Minimal</option><option value="thorough" data-i18n="Thorough">Thorough</option></select></div>
+          <div class="f"><label><span data-i18n="Better writing">Better writing</span></label><select class="in" id="opt-better"><option value="light" data-i18n="Light">Light</option><option value="medium" data-i18n="Medium">Medium</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
+          <div class="f"><label><span data-i18n="Shorten text">Shorten text</span></label><select class="in" id="opt-shorten"><option value="off" data-i18n="Off">Off</option><option value="light" data-i18n="Light">Light</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
+          <div class="f"><label><span data-i18n="Register">Register</span></label><select class="in" id="opt-register"><option value="match" data-i18n="Match the text">Match the text</option><option value="neutral" data-i18n="Neutral">Neutral</option><option value="formal" data-i18n="Formal">Formal</option><option value="casual" data-i18n="Casual">Casual</option><option value="confident" data-i18n="Confident">Confident</option></select></div>
+        </div>
+        <div class="pg" id="pg-highlights"><table id="tb"><tr><th data-i18n="Issue type">Issue type</th><th data-i18n="Colour">Colour</th><th data-i18n="Underline">Underline</th><th data-i18n="On">On</th></tr></table></div>
+        <div class="pg" id="pg-ai">
+          <div class="f"><label><span data-i18n="Provider">Provider</span></label><select class="in" id="prov"></select></div>
+          <div class="f"><label><span data-i18n="Base URL">Base URL</span></label><input class="in" id="baseurl" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" /></div>
+          <div class="f"><label><span data-i18n="API key">API key</span></label><input class="in" type="text" id="apikey" data-i18n-ph="Paste your API key" placeholder="Paste your API key" autocomplete="off" spellcheck="false" /></div>
+          <div class="f"><label><span data-i18n="Model">Model</span></label><select class="in" id="msel"></select></div>
+          <div class="f"><button class="b o" id="testconn"><span data-i18n="Save & test connection">Save &amp; test connection</span></button><span id="conn" class="conn"></span></div>
+        </div>
+        <div class="pg" id="pg-about">
+          <div class="about">
+            <p data-i18n="Verba is a writing tool for non-native speakers who want to write with confidence.">Verba is a writing tool for non-native speakers who want to write with confidence. </p>
+            <p data-i18n="You paste or type your text, choose how much help you want (fix my grammar, make it read better, or make it sound native), and Verba highlights each change with a plain-language explanation, so you accept only what you want and learn why.">You paste or type your text, choose how much help you want (fix my grammar, make it read better, or make it sound native), and Verba highlights each change with a plain-language explanation, so you accept only what you want and learn why.</p>
+            <p data-i18n="A dictation tool is planned too: listen, type what you hear, and get scored.">A dictation tool is planned too: listen, type what you hear, and get scored.</p>
+            <p><span data-i18n="Author">Author</span>: <b>Noble Adounkpe</b></p>
+          </div>
+        </div>
+      </div>
+      <div class="df"><button class="b o" id="cn"><span data-i18n="Cancel">Cancel</span></button><button class="b p" id="ok">OK</button></div>
+    </div>
+  </div>
+
+  <div class="dlg" id="kdlg" hidden>
+    <div class="box" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+      <div class="dt"><b data-i18n="Keyboard shortcuts">Keyboard shortcuts</b><span class="b sq" id="kdx"><svg class="i"><use href="#ic-x" /></svg></span></div>
+      <div class="db">
+        <div class="keys">
+          <span data-i18n="Mode">Mode</span><span>Ctrl+1 / Ctrl+2 / Ctrl+3</span>
+          <span data-i18n="Undo">Undo</span><span>Ctrl+Z</span>
+          <span data-i18n="Redo">Redo</span><span>Ctrl+Y</span>
+          <span data-i18n="Issues panel">Issues panel</span><span>Ctrl+I</span>
+          <span data-i18n="Check text">Check text</span><span>Ctrl+Enter</span>
+          <span data-i18n="Settings">Settings</span><span>Ctrl+,</span>
+          <span data-i18n="Full screen">Full screen</span><span>F11 / Esc</span>
+          <span data-i18n="Interface language">Interface language</span><span>Ctrl+Shift+E / Ctrl+Shift+F</span>
+          <span data-i18n="Dictation player">Dictation player</span><span>Num 4 / 5 / 6</span>
+          <span data-i18n="Submit dictation">Submit dictation</span><span>Ctrl+Enter</span>
+        </div>
+      </div>
+      <div class="df"><button class="b p" id="kok"><span data-i18n="OK">OK</span></button></div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

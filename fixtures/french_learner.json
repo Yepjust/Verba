@@ -1,0 +1,111 @@
+{
+  "id": "french-learner-michael",
+  "language": "french",
+  "original": "Bonjour, je m'appelle Michael et je suis habite a Lyon depuis trois ans. Avant, je restais en Angleterre mais j'ai decid? de bouger en France pour mon travail. Je suis un ingenieur logiciel et je travaille dans une companie qui fait des application mobiles.\n\nAu debut, la vie en France etait un peu difficile pour moi. Je ne parlais pas beaucoup francais et j'avais peur de faire des erreurs quand je parle avec les gens. Mais maintenant je suis plus comfortable. J'ai fait des amis francais et ils sont tres gentils avec moi. Parfois ils rigolent de mon accent, mais c'est pas mechant.\n\nJ'aime beaucoup la cuisine francaise, surtout le fromage et le vin. Le week-end, je va souvent au marche pour acheter des legumes et du pain frais. J'ai aprend a faire des omelettes et des crepes, mais je suis pas encore un chef.\n\nMon probleme le plus grand c'est la grammaire. Je confond toujours le passe compose et l'imparfait, et je fait des fautes avec les prepositions. Aussi, je dit \"je suis plein\" apres manger, et mes amis me corrigen a chaque fois. Ils disent que je doit dire \"j'ai fini\" ou \"je n'ai plus faim\". C'est un peu embarrassant mais je rigole aussi.\n\nJe pense que le francais est une langue tres belle mais aussi tres complique. Mon reve c'est de parler couramment un jour et de pouvoir regarder des films francais sans les sous-titres. En attendant, je continue a etudier et j'espere que je vais ameliorer. Bon, je doit partir maintenant parce que j'ai un rendez-vous chez le dentiste. A bientot !",
+  "reference": "Bonjour, je m'appelle Michael et j'habite ? Lyon depuis trois ans. Avant, je vivais en Angleterre, mais j'ai d?cid? de m'installer en France pour le travail. Je suis ing?nieur logiciel et je travaille dans une soci?t? qui d?veloppe des applications mobiles.\n\nAu d?but, la vie en France ?tait un peu difficile pour moi. Je ne parlais pas tr?s bien fran?ais et j'avais peur de faire des fautes en parlant aux gens. Mais maintenant, je suis plus ? l'aise. Je me suis fait des amis fran?ais, tr?s gentils avec moi. Parfois, ils se moquent gentiment de mon accent, mais ce n'est pas m?chant.\n\nJ'aime beaucoup la cuisine fran?aise, surtout le fromage et le vin. Le week-end, je vais souvent au march? acheter des l?gumes et du pain frais. J'ai appris ? faire des omelettes et des cr?pes, mais je ne suis pas encore un grand chef.\n\nMon plus gros probl?me, c'est la grammaire. Je confonds toujours le pass? compos? et l'imparfait, et je fais des fautes de pr?position. Il m'arrive aussi de dire ? je suis plein ? apr?s avoir mang?, et mes amis me corrigent ? chaque fois. Ils me disent qu'il faut plut?t dire ? j'ai fini ? ou ? je n'ai plus faim ?. C'est un peu g?nant, mais j'en ris aussi.\n\nJe pense que le fran?ais est une tr?s belle langue, mais aussi tr?s compliqu?e. Mon r?ve, c'est de parler couramment un jour et de pouvoir regarder des films fran?ais sans sous-titres. En attendant, je continue ? ?tudier et j'esp?re faire des progr?s. Bon, je dois y aller, car j'ai rendez-vous chez le dentiste. ? bient?t !",
+  "expected_edits": [
+    {
+      "type": "conjugation",
+      "before": "Je confond toujours",
+      "after": "Je confonds toujours",
+      "mode": "correct"
+    },
+    {
+      "type": "calque",
+      "before": "je restais en Angleterre",
+      "after": "je vivais en Angleterre",
+      "mode": "better"
+    },
+    {
+      "type": "word order",
+      "before": "Mon probl?me le plus grand est",
+      "after": "Mon plus gros probl?me, c'est",
+      "mode": "better"
+    },
+    {
+      "type": "anglicism",
+      "before": "Aussi, je dis",
+      "after": "Il m'arrive aussi de dire",
+      "mode": "better"
+    },
+    {
+      "type": "infinitive",
+      "before": "apr?s manger",
+      "after": "apr?s avoir mang?",
+      "mode": "better"
+    },
+    {
+      "type": "false friend",
+      "before": "C'est un peu embarrassant",
+      "after": "C'est un peu g?nant",
+      "mode": "better"
+    },
+    {
+      "type": "register",
+      "before": "je rigole aussi",
+      "after": "j'en ris aussi",
+      "mode": "better"
+    },
+    {
+      "type": "collocation",
+      "before": "faire des erreurs",
+      "after": "faire des fautes",
+      "mode": "better"
+    },
+    {
+      "type": "idiom",
+      "before": "J'ai fait des amis",
+      "after": "Je me suis fait des amis",
+      "mode": "polished"
+    },
+    {
+      "type": "register",
+      "before": "ils rigolent de mon accent",
+      "after": "ils se moquent gentiment de mon accent",
+      "mode": "polished"
+    },
+    {
+      "type": "stiffness",
+      "before": "Ils disent que je dois dire",
+      "after": "Ils me disent qu'il faut plut?t dire",
+      "mode": "polished"
+    },
+    {
+      "type": "idiom",
+      "before": "pas encore un chef",
+      "after": "pas encore un grand chef",
+      "mode": "polished"
+    },
+    {
+      "type": "word order",
+      "before": "une langue tr?s belle mais aussi tr?s compliqu?e",
+      "after": "une tr?s belle langue, mais aussi tr?s compliqu?e",
+      "mode": "polished"
+    },
+    {
+      "type": "article",
+      "before": "sans les sous-titres",
+      "after": "sans sous-titres",
+      "mode": "polished"
+    },
+    {
+      "type": "idiom",
+      "before": "j'esp?re que je vais m'am?liorer",
+      "after": "j'esp?re faire des progr?s",
+      "mode": "polished"
+    },
+    {
+      "type": "connector",
+      "before": "parce que j'ai un rendez-vous... je dois partir",
+      "after": "je dois y aller, car j'ai rendez-vous...",
+      "mode": "polished"
+    },
+    {
+      "type": "register",
+      "before": "Mon probl?me... est / Mon r?ve est",
+      "after": "c'est",
+      "mode": "polished"
+    }
+  ],
+  "notes": "Expected-edit fixture from the 2026-10 quality review. Typography is intentionally out of scope; paragraphs must be preserved."
+}

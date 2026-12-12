@@ -1,0 +1,19 @@
+# Rust
+/target
+**/*.rs.bk
+
+# Frontend
+web/node_modules
+web/dist
+
+
+# Runtime artefacts
+*.log
+config.local.*
+opencode.jsonc
+.opencode/
+
+# Desktop scaffold (Tauri)
+src-tauri/target/
+src-tauri/binaries/
+src-tauri/gen/

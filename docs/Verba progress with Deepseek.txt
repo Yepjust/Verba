@@ -1,0 +1,60 @@
+Objective
+Build and iterate "Verba" — a desktop-style writing tool (Corrector + Dictation) with a full French UI, AI corrections/explanations via an OpenAI-compatible provider (user's Groq key), and a working one-click launcher. Currently implementing three UI-review requests about menubar submenus and the Settings entry.
+Requirements
+Corrections follow the text's own language (never translated); explanations follow the app UI language — two independent language sources.
+Single UI switch drives interface + explanation language; writing language is separate (status-bar "Text" toggle + Settings).
+Tools ▸ Language submenu must contain "Interface Language" and "Text Language", both opening Settings on the language settings (shipped).
+New UI-review edits (latest message, viewport 1874×964):
+Edit 1 — "Add an appropriate submenu to the 'Mode' menu."
+Edit 2 — "Add an appropriate submenu to the 'Language' menu."
+Edit 3 — "Clicking on 'Settings' opens the same setting menu as the settings icon."
+Preserve existing design system and responsive behavior; review resulting page against each edit after implementing.
+One-click launch: start_verba.cmd (root) → tools/start_verba.ps1; must stay pure ASCII (PS 5.1 reads BOM-less files as ANSI).
+Decisions
+Two-language model: language field = writing language (rule engine + corrections), ui_language field = UI + explanations; rewrite prompt forbids translation; PROMPT_VERSION bumped to 2.
+Menubar submenus (Mode/Language in Tools) were DOM-present but only reachable via keyboard ArrowRight — fixed by click-toggle + hover flyout (CSS .mi > .menu { left: calc(100% - 6px); top: -6px; }), leaf selection closes the menu, .mb click handler ignores bubbled .mi clicks.
+Launcher uses raw TCP probes (Test-Up with TcpClient.ConnectAsync().Wait(400)) instead of Invoke-WebRequest (which hangs on PS 5.1 proxy auto-detection); script root = Split-Path (Split-Path -Parent $PSCommandPath) -Parent.
+Old English/Français entries removed from Tools ▸ Language (ambiguous after language split); Ctrl+Shift+E/F still switch UI language.
+Work State
+Completed
+French app language (full UI + AI explanations in app language) shipped and verified.
+"Rules only — the AI pass failed" status added when the AI pass fails (visible honest fallback).
+Writing/UI language decoupling shipped and verified E2E: FR app + EN text → English corrections (has went → went, buyed → bought, childrens was → children were) with French explanations; EN app + FR text → French corrections (été → était, joué → jouaient) with English explanations. 46 workspace tests green.
+Tools ▸ Language now has "Interface Language"/"Text Language" opening Settings on the Defaults page with the respective pill focused (verified in both UI languages, no console errors).
+One-click launcher start_verba.cmd + tools/start_verba.ps1 created and verified end-to-end from a clean state: [ok] Grammalecte bridge on port 8081, [ok] verba-server on port 8477, browser opened; exactly one bridge (python stub + child) and one server; French rules verified via bridge (Les enfants joué → suggestion joués).
+Server currently running: http://127.0.0.1:8477 health OK (ai:true, provider:groq, rules english+french true); bridge on 8081 healthy.
+Docs updated: docs/contract.md (ui_language, two-language rule), README.md, Verba Product Vision and Build Guide.md.
+Active
+UI-review edits 1–3: source changes made in web/src/styles.css (nested flyout positioning) and web/src/shell.ts (closeSubmenus(), Mode/Language click-toggle, hover-open/leave-close with relatedTarget check, closeMenus() after mode/language pick, .mb bubbled-click guard). Not yet built or verified — npm run build must be rerun and the three edits reviewed live.
+Blocked
+(none)
+Next Move
+npm run build in web/ (server serves web/dist; no Rust rebuild needed since only web sources changed).
+Verify in-browser at http://127.0.0.1:8477/: click Tools → "Mode" reveals the mode flyout (and selecting a mode closes the menu); click Tools → "Language" reveals Interface/Text Language flyout.
+Verify Tools ▸ "Settings…" opens the same dialog as the #sb settings icon (Edit 3).
+Screenshot/report each edit; check zero console errors; confirm no regression on status-bar toggles, Ctrl+Shift+E/F, and the language-settings deep links.
+Relevant Files
+web/src/shell.ts: menubar markup, submenu closeSubmenus(), Mode/Language click+hover flyout logic, .mb bubbled-click guard, mode/language setters, writing-language state.
+web/src/styles.css: .menu, .menu.show, menubar rules, new .mi > .menu flyout positioning.
+web/src/settings.ts: open(section?: "ui" | "writing") deep link to Defaults page, deflang/deftext/defmode selects, SettingsSection type.
+web/src/main.ts: createShell handlers (onSettings, onLanguageSettings), check event loop, aiFailed status, rendering.
+web/src/api.ts: check(text, mode, language, uiLanguageLang, customInstruction, onEvent, signal) sends ui_language.
+web/src/i18n.ts: EN→FR dictionary incl. "Interface Language", "Writing language", "Text:", "Text Language".
+web/index.html: #lang, #tlang, #aim, Settings dialog (#nav, #pg-defaults, #deflang, #deftext, #defmode).
+web/src/dropdown.ts: enhanceSelect/refreshSelect/refreshAllSelects (enhanced pill is select.nextElementSibling).
+start_verba.cmd: one-click entry point.
+tools/start_verba.ps1: launcher logic (ASCII-only, TCP probes, skip-if-running, opens browser).
+crates/verba-server/src/ai/prompt.rs: PROMPT_VERSION = 2, never-translate guardrails, explain_system(language).
+crates/verba-server/src/routes.rs: check handler (ui_language → ExplainContext).
+crates/verba-server/src/ai/mod.rs: RewriteContext.language (#[allow(dead_code)]), ExplainContext, DictationExplainContext.
+crates/verba-schema/src/contract.rs: CheckRequest.ui_language with default_language().
+tools/grammalecte_bridge.py: French rules bridge on port 8081 (--home tools/grammalecte --port 8081).
+docs/contract.md: API contract, two-language rule.
+Important Context
+Build: $env:Path="C:\Users\Noble\w64devkit\bin;$env:Path"; cargo build --release; binary at target\x86_64-pc-windows-gnu\release\verba-server.exe (NOT target\release); running exe locks the file — stop it first. Harper's build.rs and rustc can OOM/fail-fast (0xc0000409) when memory-pressured; retry, optionally CARGO_BUILD_JOBS=4.
+Server takes ~15 s to start while the Grammalecte bridge imports; starting via shell Start-Process (not -Wait, not -File with -Wait) survives across calls; Start-Process of the URL can hang under the tool harness (harmless — services are already up).
+Browser E2E pattern: playwright-core installed temporarily in web/, Edge at C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe, headless; highlights use the CSS Custom Highlight API so issue lists must be read from #il .li (not <mark>); uninstall and delete temp scripts after use.
+User's Groq key/model live in config.local.json (model openai/gpt-oss-120b, base https://api.groq.com/openai/v1); never reprint the key. Earlier failure-path test temporarily pointed base_url at a dead endpoint — must always be restored to Groq.
+Groq free tier rate-limits: bursts of checks can trigger the (now visible) rules-only fallback.
+PowerShell console shows UTF-8/mojibake in output — display artifact only; Invoke-WebRequest to the bridge with a JSON body fails ("bad json") while python -c with urllib succeeds.
+No git in this workspace; changes are plain file edits.

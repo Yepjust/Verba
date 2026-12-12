@@ -1,0 +1,42 @@
+name: Build desktop (Windows)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - name: Drop local GNU toolchain pins for this runner
+        shell: pwsh
+        run: |
+          Remove-Item .cargo\config.toml -ErrorAction SilentlyContinue
+          Remove-Item rust-toolchain.toml -ErrorAction SilentlyContinue
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p verba-server
+      - name: Stage the server sidecar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri\binaries | Out-Null
+          Copy-Item target\release\verba-server.exe src-tauri\binaries\verba-server-x86_64-pc-windows-msvc.exe
+      - name: Build MSI + NSIS
+        run: npx --yes @tauri-apps/cli@^2 build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verba-windows
+          path: |
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
