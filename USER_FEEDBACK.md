@@ -512,6 +512,15 @@ Each entry should include the date, application location/context, Product Owner 
 **Linked task:** D-034 (supersedes D-012's wording clause).  
 **Acceptance:** Pending.
 
+## UF-060 — French passage rejected over quotation-mark count
+
+**Date:** 16 December 2026  
+**Product Owner observation:** the 577-word French Dictation/Corrector passage failed with "the model changed the number of quotation marks". Product Owner asked whether this is our problem and if it can be fixed.  
+**Diagnosis:** the guard counted only straight/curly double quotes; converting the passage's quotes to French guillemets changed the counted quote sequence and rejected the whole paragraph.  
+**Result:** guillemets are now accepted and normalized back to the author's quote characters, with added/removed quotes still rejected. 140 Rust tests and live verification: the same passage now returns **77 suggestions** with no paragraph error.  
+**Linked task:** D-035.  
+**Acceptance:** Pending.
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

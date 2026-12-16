@@ -2,6 +2,18 @@
 
 This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
 
+## 16 December 2026 — D-035: French guillemets accepted as quote delimiters
+
+**Implemented:** the rewrite validator now recognizes `«` and `»` alongside straight and curly double quotes. A model rewrite that converts the author's quotes to guillemets is mapped back to the author's exact quote characters instead of being rejected as a quote-count change; French no-break spacing introduced around converted guillemets is dropped. Added or removed quote characters still reject, and single quotes/apostrophes are untouched.
+
+**Tested:** 4 new unit tests; 140 Rust tests pass; release build passes. Live Correct-mode check on the Product Owner's 577-word French passage returns **77 suggestions** with no paragraph error.
+
+**Reviewed:** Not independently reviewed (narrow guard normalization).
+
+**Known gaps:** plain non-breaking-space handling for guillemets authored with spacing elsewhere in the text is unchanged.
+
+**Product Owner acceptance:** Pending.
+
 ## 12 December 2026 — D-034: About text rewritten for the Corrector and Dictation
 
 **Implemented:** replaced the three About paragraphs and their French translations. The English is the Product Owner's final text: Verba helps English and French learners improve their writing and listening; the Corrector paragraph explains typing/pasting, the three help levels and the short per-change explanation, so only the changes that feel right are accepted and the reason is understood; the Dictation paragraph explains listening to a passage in English or French, typing what is heard and submitting for a score with corrections. The French values are the Product Owner's sentences, with `saisis` corrected to `saisit` on their approval. The Author line is unchanged.

@@ -396,12 +396,23 @@ pub fn contrast_quote_ranges(text: &str) -> Vec<ByteRange> {
     ranges
 }
 
-/// The ordered sequence of double-quote characters (`"`, `“`, `”`) in a text.
-/// Single quotes and apostrophes (`'`, `’`, `‘`, …) are deliberately ignored.
+/// Characters treated as double-quote delimiters: ASCII straight, curly, and
+/// French guillemets. Single quotes and apostrophes (`'`, `’`, `‘`, …) are
+/// deliberately ignored.
+fn is_quote_char(c: char) -> bool {
+    matches!(c, '"' | '\u{201C}' | '\u{201D}' | '\u{00AB}' | '\u{00BB}')
+}
+
+fn is_guillemet(c: char) -> bool {
+    matches!(c, '\u{00AB}' | '\u{00BB}')
+}
+
+/// The ordered sequence of double-quote delimiter characters in a text.
+/// Guillemets are included so a model's `«…»` conversion is normalized back to
+/// the author's style instead of being mistaken for added or removed quotes.
+/// Single quotes and apostrophes are deliberately ignored.
 fn double_quote_sequence(text: &str) -> Vec<char> {
-    text.chars()
-        .filter(|c| matches!(c, '"' | '\u{201C}' | '\u{201D}'))
-        .collect()
+    text.chars().filter(|c| is_quote_char(*c)).collect()
 }
 
 /// Reject a rewrite whose ordered double-quote sequence differs from the
@@ -478,13 +489,16 @@ fn bad_mapping_reason(original: &str, rewrite: &str) -> Option<String> {
 }
 
 /// Restore the author's exact ordered double-quote characters after a rewrite.
-/// Single quotes and apostrophes are never touched.
+/// Straight quotes, curly quotes and French guillemets are all recognized as
+/// quote delimiters; single quotes and apostrophes are never touched.
 ///
 /// When the ordered quote sequences already match, the rewrite is returned
 /// unchanged. When their lengths differ, quoting is unsafe to normalize and an
 /// error is returned so the caller retries through the existing rejection path.
-/// Otherwise every double quote in the rewrite is replaced, in order, by the
-/// author's corresponding quote character; all other content is preserved.
+/// Otherwise every quote delimiter in the rewrite is replaced, in order, by the
+/// author's corresponding quote character; all other content is preserved. If a
+/// guillemet was converted to the author's straight/curly style, the adjacent
+/// French no-break spacing is dropped with it so it cannot leak into the rewrite.
 pub fn normalize_quote_style(original: &str, rewrite: &str) -> Result<String, String> {
     let author_quotes = double_quote_sequence(original);
     let model_quotes = double_quote_sequence(rewrite);
@@ -496,9 +510,28 @@ pub fn normalize_quote_style(original: &str, rewrite: &str) -> Result<String, St
     }
     let mut normalized = String::with_capacity(rewrite.len());
     let mut author = author_quotes.into_iter();
-    for ch in rewrite.chars() {
-        if matches!(ch, '"' | '\u{201C}' | '\u{201D}') {
-            normalized.push(author.next().expect("equal quote counts"));
+    let mut chars = rewrite.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if is_quote_char(ch) {
+            let target = author.next().expect("equal quote counts");
+            if is_guillemet(ch) && !is_guillemet(target) {
+                if ch == '\u{00AB}' {
+                    if matches!(
+                        chars.peek().copied(),
+                        Some(' ' | '\u{00A0}' | '\u{202F}')
+                    ) {
+                        chars.next();
+                    }
+                } else {
+                    while matches!(normalized.chars().last(), Some('\u{00A0}' | '\u{202F}')) {
+                        normalized.pop();
+                    }
+                    if normalized.ends_with(' ') {
+                        normalized.pop();
+                    }
+                }
+            }
+            normalized.push(target);
         } else {
             normalized.push(ch);
         }
@@ -1019,6 +1052,63 @@ mod tests {
         );
         assert!(
             normalize_quote_style("He said \"hello\" loudly", "He said hello loudly").is_err()
+        );
+    }
+
+    #[test]
+    fn normalize_quote_style_restores_straight_quotes_from_guillemets() {
+        assert_eq!(
+            normalize_quote_style(
+                "Il a dit \"bonjour\" hier.",
+                "Il a dit \u{00AB} bonjour \u{00BB} hier."
+            ),
+            Ok("Il a dit \"bonjour\" hier.".to_string())
+        );
+        // French no-break spacing around guillemets drops with the conversion.
+        assert_eq!(
+            normalize_quote_style(
+                "Il a dit \"bonjour\" hier.",
+                "Il a dit \u{00AB}\u{00A0}bonjour\u{00A0}\u{00BB} hier."
+            ),
+            Ok("Il a dit \"bonjour\" hier.".to_string())
+        );
+    }
+
+    #[test]
+    fn normalize_quote_style_restores_curly_quotes_from_guillemets() {
+        assert_eq!(
+            normalize_quote_style(
+                "Il a dit \u{201C}bonjour\u{201D} hier.",
+                "Il a dit \u{00AB}bonjour\u{00BB} hier."
+            ),
+            Ok("Il a dit \u{201C}bonjour\u{201D} hier.".to_string())
+        );
+    }
+
+    #[test]
+    fn normalize_quote_style_restores_author_guillemets_around_straight_quotes() {
+        assert_eq!(
+            normalize_quote_style(
+                "Il a dit \u{00AB}bonjour\u{00BB} hier.",
+                "Il a dit \"bonjour\" hier."
+            ),
+            Ok("Il a dit \u{00AB}bonjour\u{00BB} hier.".to_string())
+        );
+    }
+
+    #[test]
+    fn normalize_quote_style_still_rejects_added_or_removed_guillemets() {
+        assert!(
+            normalize_quote_style("Il a dit bonjour hier.", "Il a dit \u{00AB}bonjour\u{00BB} hier.")
+                .is_err()
+        );
+        assert!(
+            normalize_quote_style("Il a dit \u{00AB}bonjour\u{00BB} hier.", "Il a dit bonjour hier.")
+                .is_err()
+        );
+        assert!(
+            normalize_quote_style("Il a dit \"bonjour\" hier.", "Il a dit \u{00AB}bonjour hier.")
+                .is_err()
         );
     }
 

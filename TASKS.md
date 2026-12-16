@@ -403,6 +403,16 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Typo correction (Product Owner approved, same day):** French paragraph 3 now reads "… saisit ce qu'il entend …" (was `saisis`); the rebuilt bundle `index-Dc4iCBVT.js` contains `saisit` and no `saisis`.  
 **PO acceptance:** Pending.
 
+### D-035 — French guillemets accepted as quote delimiters: implemented, live-verified
+
+**Approval:** Product Owner request, 16 December 2026, to fix the observed "model changed the number of quotation marks" rejection on the 577-word French passage.  
+**Scope:** `crates/verba-server/src/ai/rewrite.rs` only (logic and unit tests). No prompt change; `PROMPT_VERSION` stays 11.  
+**Cause:** the quote guard counted only straight and curly double quotes. A model rewrite that converted the passage's straight quotes to French guillemets `«…»` produced a different count and failed the whole paragraph.  
+**Change:** `«` and `»` are now treated as double-quote delimiters alongside `"`, `“`, `”` via shared helpers `is_quote_char` / `is_guillemet`. `normalize_quote_style` maps them back to the author's exact quote characters (including between straight, curly and guillemet styles); adjacent French spacing (regular space, U+00A0, U+202F) introduced with a converted guillemet is dropped. Count mismatches — added or removed quotes — still reject. Single quotes and apostrophes are still ignored.  
+**Tests:** 4 new unit tests cover straight/curly/guillemet round-trips, guillemet spacing, author guillemets from straight quotes, and rejection of added/removed/unbalanced guillemets. `cargo test -p verba-server` passes: 41 schema + 4 acceptance + 95 server = **140 tests**. Release build passed.  
+**Live verification:** server rebuilt and restarted (health OK); one Correct-mode (Correct, French) check on the Product Owner's 577-word passage now completes with **77 suggestions** and no paragraph error (`openai/gpt-oss-20b` via Groq). Original text unchanged.  
+**PO acceptance:** Pending.
+
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text
 
 **Task status:** **Accepted by Product Owner on 23 November 2026** after delegated Architect/builder verification.  
