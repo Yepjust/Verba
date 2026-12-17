@@ -110,22 +110,54 @@ export function createSettings(
     setProviderFromBase(baseurl.value);
   });
 
-  // Nav <-> page switching.
-  nav.querySelectorAll<HTMLElement>("div").forEach((item, index) => {
-    item.tabIndex = 0;
+  // Nav <-> page switching, using standard tab semantics and roving focus.
+  const navItems = Array.from(nav.querySelectorAll<HTMLElement>("div"));
+  const selectTab = (index: number, focus = false): void => {
+    navItems.forEach((item, i) => {
+      const on = i === index;
+      item.classList.toggle("on", on);
+      item.setAttribute("aria-selected", String(on));
+      item.tabIndex = on ? 0 : -1;
+    });
+    pages.forEach((page, i) => page.classList.toggle("on", i === index));
+    if (focus) navItems[index]?.focus();
+  };
+  navItems.forEach((item, index) => {
+    const page = pages[index];
+    item.tabIndex = index === 0 ? 0 : -1;
     item.setAttribute("role", "tab");
-    const select = (): void => {
-      nav.querySelectorAll("div").forEach((d) => d.classList.toggle("on", d === item));
-      pages.forEach((p, i) => p.classList.toggle("on", i === index));
-    };
-    item.addEventListener("click", select);
+    item.setAttribute("aria-selected", String(index === 0));
+    if (page) {
+      if (!page.id) page.id = `pg-tab-${index}`;
+      if (!item.id) item.id = `tab-${page.id}`;
+      item.setAttribute("aria-controls", page.id);
+      page.setAttribute("role", "tabpanel");
+      page.setAttribute("aria-labelledby", item.id);
+    }
+    item.addEventListener("click", () => selectTab(index));
     item.addEventListener("keydown", (event) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        select();
+        selectTab(index);
+        return;
+      }
+      let next = -1;
+      if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+        next = (index + 1) % navItems.length;
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+        next = (index - 1 + navItems.length) % navItems.length;
+      } else if (event.key === "Home") {
+        next = 0;
+      } else if (event.key === "End") {
+        next = navItems.length - 1;
+      }
+      if (next >= 0) {
+        event.preventDefault();
+        selectTab(next, true);
       }
     });
   });
+  selectTab(Math.max(0, navItems.findIndex((item) => item.classList.contains("on"))));
 
   // Highlights table.
   const table = el<HTMLTableElement>("tb");
@@ -146,6 +178,21 @@ export function createSettings(
       `<td><input type="checkbox" data-on="${kind.id}"${on ? " checked" : ""} /></td>`;
     table.append(row);
   }
+  const setHighlightControlLabels = (): void => {
+    for (const kind of KINDS) {
+      const label = t(kind.label);
+      table
+        .querySelector<HTMLInputElement>(`input[data-color="${kind.id}"]`)
+        ?.setAttribute("aria-label", `${t("Colour for")} ${label}`);
+      table
+        .querySelector<HTMLSelectElement>(`select[data-underline="${kind.id}"]`)
+        ?.setAttribute("aria-label", `${t("Underline for")} ${label}`);
+      table
+        .querySelector<HTMLInputElement>(`input[data-on="${kind.id}"]`)
+        ?.setAttribute("aria-label", `${t("Show")} ${label}`);
+    }
+  };
+  setHighlightControlLabels();
   const onTableInput = (event: Event): void => {
     const target = event.target as HTMLInputElement | HTMLSelectElement;
     const colorKind = target.dataset.color;
@@ -414,6 +461,7 @@ export function createSettings(
   // Re-translate pills (option labels) when the language changes.
   onUiLanguage(() => {
     applyKeyPlaceholder();
+    setHighlightControlLabels();
     refreshAllSelects();
   });
 

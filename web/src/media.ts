@@ -89,6 +89,8 @@ export function parseYouTubeId(input: string): string | null {
 
 export class MediaController {
   private yt: YTPlayer | null = null;
+  private ytReady = false;
+  private ytGeneration = 0;
   private el: HTMLMediaElement | null = null;
   private ticker: number | undefined;
   private range: MediaRange = { start: 0, end: 0 };
@@ -96,6 +98,11 @@ export class MediaController {
   private speed = 1;
   private playing = false;
   private endGuardUntil = 0;
+
+  /** The YouTube player only exposes its API once `onReady` has fired. */
+  private readyYt(): YTPlayer | null {
+    return this.yt && this.ytReady ? this.yt : null;
+  }
 
   constructor(
     private host: HTMLElement,
@@ -120,7 +127,9 @@ export class MediaController {
       this.emit();
       return;
     }
+    const generation = ++this.ytGeneration;
     void loadYouTubeApi().then((YT) => {
+      if (generation !== this.ytGeneration) return;
       const mount = document.createElement("div");
       this.host.replaceChildren(mount);
       this.yt = new YT.Player(mount, {
@@ -134,11 +143,14 @@ export class MediaController {
         },
         events: {
           onReady: () => {
+            if (generation !== this.ytGeneration) return;
+            this.ytReady = true;
             this.setSpeed(this.speed);
             this.emit();
           },
           onStateChange: (event: { data: number }) => {
             // 1 = playing, 2 = paused, 0 = ended, 3 = buffering.
+            if (generation !== this.ytGeneration) return;
             this.playing = event.data === 1 || event.data === 3;
             if (event.data === 2) this.endGuardUntil = 0;
             this.emit();
@@ -187,15 +199,16 @@ export class MediaController {
   private startTicker(): void {
     window.clearInterval(this.ticker);
     this.ticker = window.setInterval(() => {
-      if (!this.yt) return;
+      const yt = this.readyYt();
+      if (!yt) return;
       if (
         this.range.end > 0 &&
         Date.now() >= this.endGuardUntil &&
-        this.yt.getCurrentTime() >= this.range.end
+        yt.getCurrentTime() >= this.range.end
       ) {
-        if (this.loop) this.yt.seekTo(this.range.start, true);
+        if (this.loop) yt.seekTo(this.range.start, true);
         else {
-          this.yt.pauseVideo();
+          yt.pauseVideo();
           this.playing = false;
         }
       }
@@ -208,7 +221,8 @@ export class MediaController {
       this.seek(this.range.start);
       this.endGuardUntil = Date.now() + 1500;
     }
-    if (this.yt) this.yt.playVideo();
+    const yt = this.readyYt();
+    if (yt) yt.playVideo();
     else if (this.el) {
       this.el.play().catch(() => {
         this.playing = false;
@@ -220,7 +234,8 @@ export class MediaController {
   }
 
   pause(): void {
-    if (this.yt) this.yt.pauseVideo();
+    const yt = this.readyYt();
+    if (yt) yt.pauseVideo();
     else this.el?.pause();
     this.playing = false;
     this.endGuardUntil = 0;
@@ -232,9 +247,10 @@ export class MediaController {
   }
 
   isPlaying(): boolean {
-    if (this.yt) {
+    const yt = this.readyYt();
+    if (yt) {
       try {
-        const state = this.yt.getPlayerState();
+        const state = yt.getPlayerState();
         return state === 1 || state === 3;
       } catch {
         return this.playing;
@@ -246,7 +262,8 @@ export class MediaController {
 
   seek(seconds: number): void {
     const clamped = Math.max(0, seconds);
-    if (this.yt) this.yt.seekTo(clamped, true);
+    const yt = this.readyYt();
+    if (yt) yt.seekTo(clamped, true);
     else if (this.el) this.el.currentTime = clamped;
     this.emit();
   }
@@ -261,7 +278,8 @@ export class MediaController {
 
   setSpeed(rate: number): void {
     this.speed = rate;
-    if (this.yt) this.yt.setPlaybackRate(rate);
+    const yt = this.readyYt();
+    if (yt) yt.setPlaybackRate(rate);
     if (this.el) this.el.playbackRate = rate;
   }
 
@@ -275,12 +293,14 @@ export class MediaController {
   }
 
   currentTime(): number {
-    if (this.yt) return this.yt.getCurrentTime() ?? this.range.start;
+    const yt = this.readyYt();
+    if (yt) return yt.getCurrentTime() ?? this.range.start;
     return this.el?.currentTime ?? this.range.start;
   }
 
   duration(): number {
-    if (this.yt) return this.yt.getDuration() ?? 0;
+    const yt = this.readyYt();
+    if (yt) return yt.getDuration() ?? 0;
     return this.el?.duration ?? 0;
   }
 
@@ -336,6 +356,8 @@ export class MediaController {
 
   destroyPlayer(): void {
     window.clearInterval(this.ticker);
+    this.ytGeneration += 1;
+    this.ytReady = false;
     if (this.yt) {
       try {
         this.yt.destroy();

@@ -413,6 +413,46 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Live verification:** server rebuilt and restarted (health OK); one Correct-mode (Correct, French) check on the Product Owner's 577-word passage now completes with **77 suggestions** and no paragraph error (`openai/gpt-oss-20b` via Groq). Original text unchanged.  
 **PO acceptance:** Pending.
 
+### D-036 — YouTube player readiness guard: implemented
+
+**Approval:** Product Owner selection of YouTube reliability work, 17 December 2026.  
+**Scope:** `web/src/media.ts` only.  
+**Change:** readiness flag set on `onReady`; ready-player helper used by ticker/play/pause/seek/speed/time/duration/isPlaying; generation counter ignores stale API callbacks; destroy resets readiness and generation.  
+**Verification:** 52 frontend tests + build; live new-tab YouTube load, play/pause and zero console errors.  
+**PO acceptance:** Pending.
+
+### D-037 — Accessibility labels and Settings tabs: implemented
+
+**Approval:** Product Owner selection of accessibility work, 17 December 2026.  
+**Scope:** `web/index.html`; `web/src/dropdown.ts`; `web/src/settings.ts`; `web/src/i18n.ts`.  
+**Change:** accessible names for Dictation/Settings inputs and highlights color/underline/checkbox controls; select labels/titles copied to enhanced buttons; Settings nav uses tablist/tab/tabpanel semantics with `aria-selected`, roving tabindex, arrow/Home/End keys.  
+**Verification:** 52 frontend tests + build; live accessibility names, ARIA attributes and keyboard tab switching verified.  
+**PO acceptance:** Pending.
+
+### D-038 — Static cache headers: implemented
+
+**Approval:** Product Owner selection of fresh-reload work, 17 December 2026.  
+**Scope:** `crates/verba-server/src/routes/mod.rs` only.  
+**Change:** middleware adds `Cache-Control: no-cache` to successful HTML/SPA responses and `public, max-age=31536000, immutable` to `/assets/*`; skips API.  
+**Verification:** 140 Rust tests, release build, server restart; live headers verified for root, CSS/JS assets, SPA fallback and `/api/health`.  
+**PO acceptance:** Pending.
+
+### D-039 — Language selector icons: implemented
+
+**Approval:** Product Owner in-app comment, 17 December 2026.  
+**Scope:** `web/index.html`; `web/src/shell.ts`; `web/src/styles.css`.  
+**Change:** globe icon on UI-language control and text-lines icon on writing-language control; shell updates label spans instead of replacing the control contents.  
+**Verification:** 52 frontend tests + build; live DOM verified both icons and labels.  
+**PO acceptance:** Pending.
+
+### D-040 — Fetch transcript in desktop build: implemented
+
+**Approval:** Product Owner report, 18 December 2026: Fetch transcript works in the browser build but does nothing in the compiled desktop app.  
+**Scope:** `web/src/dictation.ts`; `src-tauri/src/main.rs`; `src-tauri/Cargo.toml`.  
+**Change:** desktop shell appends `?desktop=1` and intercepts navigation to youtubetotranscript.com via `on_navigation`, opening the default browser with `ShellExecuteW`; frontend uses `window.location.assign` in desktop mode and keeps `window.open` in browsers. Enabled `Win32_UI_Shell` feature.  
+**Verification:** 52 frontend tests + build; rustfmt clean; `/?desktop=1` serves the SPA. Desktop binary not rebuilt locally; Windows CI workflow must rebuild.  
+**PO acceptance:** Pending.
+
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text
 
 **Task status:** **Accepted by Product Owner on 23 November 2026** after delegated Architect/builder verification.  

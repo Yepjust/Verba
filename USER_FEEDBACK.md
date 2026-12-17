@@ -521,6 +521,24 @@ Each entry should include the date, application location/context, Product Owner 
 **Linked task:** D-035.  
 **Acceptance:** Pending.
 
+## UF-061 — 17 December reliability, accessibility, caching and language icons
+
+**Date:** 17 December 2026  
+**Product Owner instruction:** proceed with YouTube reliability, accessibility labels/tabs and cache revalidation; add distinct icons to the UI-language and writing-language selectors.  
+**Result:** YouTube startup errors eliminated by readiness guard/generation handling; accessible names and tab semantics added; HTML now revalidates with `no-cache` while hashed assets are immutable; globe and text icons added to status language controls.  
+**Verification:** 52 frontend tests + build, 140 Rust tests + release build; live browser playback and accessibility/DOM checks, live cache headers.  
+**Linked tasks:** D-036–D-039.  
+**Acceptance:** Pending.
+
+## UF-062 — Fetch transcript does nothing in compiled desktop app
+
+**Date:** 18 December 2026  
+**Product Owner observation:** after compiling the app, clicking Fetch transcript does nothing; in the browser version it opens the transcription website.  
+**Cause:** Tauri WebView2 on a localhost page ignores `window.open(..., "_blank")` and has no Tauri IPC access for this remote page.  
+**Result:** desktop mode now navigates to the transcript site and the shell's `on_navigation` guard opens it in the system browser via `ShellExecuteW`; browser builds keep `window.open`. 52 frontend tests + build and rustfmt pass; desktop executable still needs a GitHub Actions rebuild.  
+**Linked task:** D-040.  
+**Acceptance:** Pending.
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

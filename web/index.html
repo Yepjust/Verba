@@ -35,6 +35,8 @@
       <symbol id="ic-up" viewBox="0 0 16 16"><path d="M8 10V2M5 5l3-3 3 3M3 11v2h10v-2" /></symbol>
       <symbol id="ic-yt" viewBox="0 0 16 16"><rect x="2" y="4" width="12" height="8" rx="2.5" /><path d="M6.5 6.5l3 1.5-3 1.5z" /></symbol>
       <symbol id="ic-timer" viewBox="0 0 16 16"><circle cx="8" cy="8.5" r="5.5" /><path d="M8 5.5v3l2 1.2M6 1.5h4" /></symbol>
+      <symbol id="ic-globe" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c1.9 2.2 1.9 9.8 0 12M8 2c-1.9 2.2-1.9 9.8 0 12" /></symbol>
+      <symbol id="ic-textlang" viewBox="0 0 16 16"><path d="M3 4h10M3 7h7M3 10h10M3 13h5" /></symbol>
     </defs>
   </svg>
 
@@ -97,7 +99,7 @@
           <div class="card">
             <div class="card-h c-source"><svg class="i"><use href="#ic-yt" /></svg><span data-i18n="Media source">Media source</span></div>
             <div class="f"><label><span data-i18n="Source">Source</span></label>
-              <select class="in" id="srcsel" data-icon="ic-play">
+              <select class="in" id="srcsel" data-icon="ic-play" aria-label="Source" data-i18n-ar="Source">
                 <option data-i18n="YouTube link">YouTube link</option>
                 <option data-i18n="Audio / video file">Audio / video file</option>
                 <option data-i18n="Direct URL">Direct URL</option>
@@ -115,16 +117,16 @@
             <div class="f timerow">
               <div class="time start">
                 <label><span><svg class="i"><use href="#ic-timer" /></svg><span data-i18n="Start">Start</span></span></label>
-                <input id="tstart" value="00:00" />
+                <input id="tstart" value="00:00" aria-label="Start" data-i18n-ar="Start" />
               </div>
               <div class="time end">
                 <label><span><svg class="i"><use href="#ic-timer" /></svg><span data-i18n="End">End</span></span></label>
-                <input id="tend" value="00:00" />
+                <input id="tend" value="00:00" aria-label="End" data-i18n-ar="End" />
               </div>
             </div>
             <div class="f">
               <label><span data-i18n="Strictness">Strictness</span></label>
-              <div class="rowwrap"><select class="in" id="tstrict" data-icon="ic-set"><option value="lenient" data-i18n="Lenient">Lenient</option><option value="strict" data-i18n="Strict">Strict</option></select></div>
+              <div class="rowwrap"><select class="in" id="tstrict" data-icon="ic-set" aria-label="Strictness" data-i18n-ar="Strictness"><option value="lenient" data-i18n="Lenient">Lenient</option><option value="strict" data-i18n="Strict">Strict</option></select></div>
             </div>
             <div class="f duorow">
               <div class="duocell">
@@ -162,7 +164,7 @@
               <button class="b sq t" id="auto" aria-pressed="false" data-i18n-ti="Auto-pause" title="Auto-pause"><svg class="i"><use href="#ic-auto" /></svg></button>
               <button class="b sq" id="pip" hidden aria-pressed="false" data-i18n-ti="Picture in picture" title="Picture in picture"><svg class="i"><use href="#ic-pip" /></svg></button>
               <span class="sp"></span>
-              <select class="in" id="spd" data-i18n-ti="Playback speed" title="Playback speed"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select>
+              <select class="in" id="spd" data-i18n-ti="Playback speed" title="Playback speed" aria-label="Playback speed" data-i18n-ar="Playback speed"><option>0.5×</option><option>0.75×</option><option selected>1×</option><option>1.25×</option><option>1.5×</option></select>
             </div>
             <div class="sel" id="sel"><i id="selbar"></i><span id="seltx">No segment selected</span></div>
             <span id="cycann" class="sr" aria-live="polite"></span>
@@ -175,8 +177,8 @@
       <span><span class="dot" id="dot"></span><span id="st" data-i18n="Ready">Ready</span></span>
       <span id="wc"></span>
       <div class="r">
-        <span class="lang" id="lang" data-i18n-ti="Change language" title="Change language" tabindex="0" role="button">English ▾</span>
-        <span class="lang" id="tlang" data-i18n-ti="Writing language" title="Writing language" tabindex="0" role="button">Text: English ▾</span>
+        <span class="lang" id="lang" data-i18n-ti="Change language" title="Change language" tabindex="0" role="button"><svg class="i" aria-hidden="true"><use href="#ic-globe" /></svg><span id="langtx">English ▾</span></span>
+        <span class="lang" id="tlang" data-i18n-ti="Writing language" title="Writing language" tabindex="0" role="button"><svg class="i" aria-hidden="true"><use href="#ic-textlang" /></svg><span id="tlangtx">Text: English ▾</span></span>
         <span class="lang" id="aim" data-i18n-ti="AI model" title="AI model" tabindex="0" role="button"><span class="dot"></span><span data-i18n="AI ·">AI ·</span><span id="amn">…</span> ▾</span>
       </div>
     </div>
@@ -194,7 +196,7 @@
       <div class="dt"><b data-i18n="Target text">Target text</b></div>
       <div class="note" data-i18n="YouTube captions (manual retrieval) – copy the transcript and paste it here">YouTube captions (manual retrieval) – copy the transcript and paste it here</div>
       <div class="tf"><button class="b o" id="tfetch"><span data-i18n="Fetch transcript">Fetch transcript</span></button></div>
-      <textarea class="ta" id="tg" style="border-bottom:1px solid var(--ln)">Il était une fois, dans une forêt.</textarea>
+      <textarea class="ta" id="tg" style="border-bottom:1px solid var(--ln)" aria-label="Target text" data-i18n-ar="Target text">Il était une fois, dans une forêt.</textarea>
       <div class="df"><span id="tgc" class="hint"></span><button class="b p" id="tok"><span data-i18n="Confirm">Confirm</span></button><button class="b o" id="tcn"><span data-i18n="Cancel">Cancel</span></button></div>
     </div>
   </div>
@@ -203,7 +205,7 @@
     <div class="box" role="dialog" aria-modal="true" aria-label="Settings">
       <div class="dt"><b data-i18n="Settings">Settings</b><span class="b sq" id="dx"><svg class="i"><use href="#ic-x" /></svg></span></div>
       <div class="db">
-        <div class="nav" id="nav">
+        <div class="nav" id="nav" role="tablist">
           <div class="on" data-i18n="Defaults">Defaults</div>
           <div data-i18n="Dictation">Dictation</div>
           <div data-i18n="Modes">Modes</div>
@@ -212,28 +214,28 @@
           <div data-i18n="About">About</div>
         </div>
         <div class="pg on" id="pg-defaults">
-          <div class="f"><label><span data-i18n="UI language">UI language</span></label><select class="in" id="deflang"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
-          <div class="f"><label><span data-i18n="Writing language">Writing language</span></label><select class="in" id="deftext"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
-          <div class="f"><label><span data-i18n="Default mode">Default mode</span></label><select class="in" id="defmode"></select></div>
+          <div class="f"><label><span data-i18n="UI language">UI language</span></label><select class="in" id="deflang" aria-label="UI language" data-i18n-ar="UI language"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
+          <div class="f"><label><span data-i18n="Writing language">Writing language</span></label><select class="in" id="deftext" aria-label="Writing language" data-i18n-ar="Writing language"><option value="english" data-i18n="English">English</option><option value="french" data-i18n="French">Français</option></select></div>
+          <div class="f"><label><span data-i18n="Default mode">Default mode</span></label><select class="in" id="defmode" aria-label="Default mode" data-i18n-ar="Default mode"></select></div>
           <div class="f"><button class="b o" id="defreset"><span data-i18n="Reset to defaults">Reset to defaults</span></button></div>
         </div>
         <div class="pg" id="pg-dictation">
-          <div class="f"><label><span data-i18n="Default listen time (seconds)">Default listen time (seconds)</span></label><input class="in" id="deflisten" type="number" min="5" max="30" value="7" /></div>
-          <div class="f"><label><span data-i18n="Default typing time (seconds)">Default typing time (seconds)</span></label><input class="in" id="deftype" type="number" min="5" max="60" value="30" /></div>
+          <div class="f"><label><span data-i18n="Default listen time (seconds)">Default listen time (seconds)</span></label><input class="in" id="deflisten" type="number" min="5" max="30" value="7" aria-label="Default listen time (seconds)" data-i18n-ar="Default listen time (seconds)" /></div>
+          <div class="f"><label><span data-i18n="Default typing time (seconds)">Default typing time (seconds)</span></label><input class="in" id="deftype" type="number" min="5" max="60" value="30" aria-label="Default typing time (seconds)" data-i18n-ar="Default typing time (seconds)" /></div>
           <div class="f"><button class="b o" id="ddefreset"><span data-i18n="Reset to defaults">Reset to defaults</span></button></div>
         </div>
         <div class="pg" id="pg-modes">
-          <div class="f"><label><span data-i18n="Correct my grammar">Correct my grammar</span></label><select class="in" id="opt-correct"><option value="minimal" data-i18n="Minimal">Minimal</option><option value="thorough" data-i18n="Thorough">Thorough</option></select></div>
-          <div class="f"><label><span data-i18n="Better writing">Better writing</span></label><select class="in" id="opt-better"><option value="light" data-i18n="Light">Light</option><option value="medium" data-i18n="Medium">Medium</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
-          <div class="f"><label><span data-i18n="Shorten text">Shorten text</span></label><select class="in" id="opt-shorten"><option value="off" data-i18n="Off">Off</option><option value="light" data-i18n="Light">Light</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
-          <div class="f"><label><span data-i18n="Register">Register</span></label><select class="in" id="opt-register"><option value="match" data-i18n="Match the text">Match the text</option><option value="neutral" data-i18n="Neutral">Neutral</option><option value="formal" data-i18n="Formal">Formal</option><option value="casual" data-i18n="Casual">Casual</option><option value="confident" data-i18n="Confident">Confident</option></select></div>
+          <div class="f"><label><span data-i18n="Correct my grammar">Correct my grammar</span></label><select class="in" id="opt-correct" aria-label="Correct my grammar" data-i18n-ar="Correct my grammar"><option value="minimal" data-i18n="Minimal">Minimal</option><option value="thorough" data-i18n="Thorough">Thorough</option></select></div>
+          <div class="f"><label><span data-i18n="Better writing">Better writing</span></label><select class="in" id="opt-better" aria-label="Better writing" data-i18n-ar="Better writing"><option value="light" data-i18n="Light">Light</option><option value="medium" data-i18n="Medium">Medium</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
+          <div class="f"><label><span data-i18n="Shorten text">Shorten text</span></label><select class="in" id="opt-shorten" aria-label="Shorten text" data-i18n-ar="Shorten text"><option value="off" data-i18n="Off">Off</option><option value="light" data-i18n="Light">Light</option><option value="strong" data-i18n="Strong">Strong</option></select></div>
+          <div class="f"><label><span data-i18n="Register">Register</span></label><select class="in" id="opt-register" aria-label="Register" data-i18n-ar="Register"><option value="match" data-i18n="Match the text">Match the text</option><option value="neutral" data-i18n="Neutral">Neutral</option><option value="formal" data-i18n="Formal">Formal</option><option value="casual" data-i18n="Casual">Casual</option><option value="confident" data-i18n="Confident">Confident</option></select></div>
         </div>
         <div class="pg" id="pg-highlights"><table id="tb"><tr><th data-i18n="Issue type">Issue type</th><th data-i18n="Colour">Colour</th><th data-i18n="Underline">Underline</th><th data-i18n="On">On</th></tr></table></div>
         <div class="pg" id="pg-ai">
-          <div class="f"><label><span data-i18n="Provider">Provider</span></label><select class="in" id="prov"></select></div>
-          <div class="f"><label><span data-i18n="Base URL">Base URL</span></label><input class="in" id="baseurl" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" /></div>
-          <div class="f"><label><span data-i18n="API key">API key</span></label><input class="in" type="text" id="apikey" data-i18n-ph="Paste your API key" placeholder="Paste your API key" autocomplete="off" spellcheck="false" /></div>
-          <div class="f"><label><span data-i18n="Model">Model</span></label><select class="in" id="msel"></select></div>
+          <div class="f"><label><span data-i18n="Provider">Provider</span></label><select class="in" id="prov" aria-label="Provider" data-i18n-ar="Provider"></select></div>
+          <div class="f"><label><span data-i18n="Base URL">Base URL</span></label><input class="in" id="baseurl" placeholder="https://api.openai.com/v1" autocomplete="off" spellcheck="false" aria-label="Base URL" data-i18n-ar="Base URL" /></div>
+          <div class="f"><label><span data-i18n="API key">API key</span></label><input class="in" type="text" id="apikey" data-i18n-ph="Paste your API key" placeholder="Paste your API key" autocomplete="off" spellcheck="false" aria-label="API key" data-i18n-ar="API key" /></div>
+          <div class="f"><label><span data-i18n="Model">Model</span></label><select class="in" id="msel" aria-label="Model" data-i18n-ar="Model"></select></div>
           <div class="f"><button class="b o" id="testconn"><span data-i18n="Save & test connection">Save &amp; test connection</span></button><span id="conn" class="conn"></span></div>
         </div>
         <div class="pg" id="pg-about">

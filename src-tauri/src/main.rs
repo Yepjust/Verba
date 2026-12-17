@@ -35,11 +35,28 @@ fn main() {
                 }
             };
 
-            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(url))
+            // Mark the page as running in the desktop shell so browser-only
+            // APIs such as window.open can defer external links to the shell.
+            let mut window_url = url;
+            window_url.set_query(Some("desktop=1"));
+            tauri::WebviewWindowBuilder::new(app, "main", tauri::WebviewUrl::External(window_url))
                 .title("Verba")
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(900.0, 600.0)
                 .center()
+                .on_navigation(|target| {
+                    // The transcript helper opens in the system browser rather
+                    // than inside Verba's WebView2 window.
+                    if matches!(
+                        target.host_str(),
+                        Some("youtubetotranscript.com" | "www.youtubetotranscript.com")
+                    ) {
+                        open_external(target.as_str());
+                        false
+                    } else {
+                        true
+                    }
+                })
                 .build()?;
 
             Ok(())
@@ -182,6 +199,32 @@ fn resolve_store(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
     Ok(dir.join("config.local.json"))
+}
+
+/// Opens an external URL in the user's default browser.
+fn open_external(url: &str) {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Shell::ShellExecuteW;
+        use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+
+        let operation: Vec<u16> = "open".encode_utf16().chain(std::iter::once(0)).collect();
+        let target: Vec<u16> = url.encode_utf16().chain(std::iter::once(0)).collect();
+        unsafe {
+            ShellExecuteW(
+                std::ptr::null_mut(),
+                operation.as_ptr(),
+                target.as_ptr(),
+                std::ptr::null(),
+                std::ptr::null(),
+                SW_SHOWNORMAL,
+            );
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = url;
+    }
 }
 
 fn show_error(message: &str) {

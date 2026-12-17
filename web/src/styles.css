@@ -209,7 +209,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 5px; }
 .dot.busy { background: var(--wl); }
 .dot.off { background: var(--mut); }
-.lang { cursor: default; }
+.lang { cursor: default; display: inline-flex; align-items: center; gap: 4px; }
+.lang .i { width: 13px; height: 13px; }
 .lang:hover, .lang:focus-visible { color: var(--ink); outline: none; }
 
 .pop { position: fixed; inset: auto; margin: 0; z-index: 60; width: 300px; background: var(--pop); border: 1px solid var(--ln); border-radius: 22px; padding: 16px; box-shadow: var(--sh); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); }

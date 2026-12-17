@@ -2,6 +2,48 @@
 
 This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
 
+## 18 December 2026 — D-040: Fetch transcript opens external browser in desktop build
+
+**Implemented:** the desktop shell loads Verba with a `desktop=1` query marker. Clicking Fetch transcript navigates to youtubetotranscript.com in desktop mode; the shell's navigation guard intercepts that host, launches the URL in the system browser through `ShellExecuteW`, and cancels the in-app navigation. Browser builds keep using `window.open(..., "_blank", "noopener,noreferrer")`. Added `Win32_UI_Shell` to the desktop crate's windows-sys features.
+
+**Tested:** 52 frontend tests and frontend build pass; `rustfmt --check` accepts `src-tauri/src/main.rs`; the local server serves `/?desktop=1` with `Cache-Control: no-cache`. Desktop executable not rebuilt locally (GNU-only machine); a new Windows Actions build is required.
+
+**Product Owner acceptance:** Pending.
+
+## 17 December 2026 — D-036: YouTube player readiness guard
+
+**Implemented:** `MediaController` only exposes the YouTube player once `onReady` fires; ticker, play/pause, seek, speed, time and duration calls use the ready player. Stale load callbacks are ignored by generation, and destroying the player resets readiness.
+
+**Tested:** 52 frontend tests and the frontend build pass. Live fresh tab: a YouTube Shorts link loaded, Play advanced playback from 00:00 to 00:04, Pause worked, and the console logged zero errors.
+
+**Reviewed:** Not independently reviewed.
+
+**Product Owner acceptance:** Pending.
+
+## 17 December 2026 — D-037: accessibility labels and Settings tabs
+
+**Implemented:** labeled Dictation Start/End, Source, Strictness, Playback speed, target-text, and Settings inputs; generated labels for Highlights colour, underline and checkbox controls; propagated select labels/titles to enhanced dropdown buttons; Settings navigation is now a proper tablist with `aria-selected`, `aria-controls`, `tabpanel`/`aria-labelledby`, roving focus and arrow/Home/End navigation.
+
+**Tested:** 52 frontend tests and build pass; live accessibility tree reports the new names and tab states, and ArrowRight switches the selected tab and panel.
+
+**Product Owner acceptance:** Pending.
+
+## 17 December 2026 — D-038: HTML revalidation and immutable asset caching
+
+**Implemented:** static responses now carry `Cache-Control: no-cache` for HTML/SPA routes and `public, max-age=31536000, immutable` for `/assets/*`; API responses are untouched.
+
+**Tested:** 140 Rust tests and release build pass; live headers verified for `/`, `/assets/*.css|js`, an SPA route and `/api/health`.
+
+**Product Owner acceptance:** Pending.
+
+## 17 December 2026 — D-039: status language selector icons
+
+**Implemented:** added a globe icon to the interface-language control and a distinct text-lines icon to the writing-language control; shell updates now target the label spans so icons remain.
+
+**Tested:** frontend tests and build pass; live DOM shows both SVG icons and labels.
+
+**Product Owner acceptance:** Pending.
+
 ## 16 December 2026 — D-035: French guillemets accepted as quote delimiters
 
 **Implemented:** the rewrite validator now recognizes `«` and `»` alongside straight and curly double quotes. A model rewrite that converts the author's quotes to guillemets is mapped back to the author's exact quote characters instead of being rejected as a quote-count change; French no-break spacing introduced around converted guillemets is dropped. Added or removed quote characters still reject, and single quotes/apostrophes are untouched.

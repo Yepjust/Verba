@@ -140,6 +140,8 @@ export function createShell(handlers: ShellHandlers): Shell {
 
   const langEl = el<HTMLSpanElement>("lang");
   const tlangEl = el<HTMLSpanElement>("tlang");
+  const langTxEl = el<HTMLSpanElement>("langtx");
+  const tlangTxEl = el<HTMLSpanElement>("tlangtx");
   const amnEl = el<HTMLSpanElement>("amn");
   const aimEl = el<HTMLSpanElement>("aim");
   const stEl = el<HTMLSpanElement>("st");
@@ -468,7 +470,7 @@ export function createShell(handlers: ShellHandlers): Shell {
     language = next;
     setUiLanguage(next);
     refreshModeMenuLabels();
-    langEl.textContent = next === "french" ? "Français ▾" : "English ▾";
+    langTxEl.textContent = next === "french" ? "Français ▾" : "English ▾";
     handlers.onLanguage(next);
   }
   langEl.addEventListener("click", (event) => {
@@ -482,7 +484,7 @@ export function createShell(handlers: ShellHandlers): Shell {
   function setWriting(next: Language): void {
     writing = next;
     localStorage.setItem("verba.writing", next);
-    tlangEl.textContent = writingLabel(next);
+    tlangTxEl.textContent = writingLabel(next);
   }
   tlangEl.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -729,12 +731,12 @@ export function createShell(handlers: ShellHandlers): Shell {
 
   // Initial values
   setMode(mode);
-  langEl.textContent = language === "french" ? "Français ▾" : "English ▾";
-  tlangEl.textContent = writingLabel(writing);
+  langTxEl.textContent = language === "french" ? "Français ▾" : "English ▾";
+  tlangTxEl.textContent = writingLabel(writing);
   // Re-translate the dynamic status texts when the language changes.
   onUiLanguage(() => setMode(mode));
   onUiLanguage(() => {
-    tlangEl.textContent = writingLabel(writing);
+    tlangTxEl.textContent = writingLabel(writing);
   });
 
   return {

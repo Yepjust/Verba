@@ -60,6 +60,12 @@ export function enhanceSelect(select: HTMLSelectElement): void {
   const label = button.querySelector("span") as HTMLSpanElement;
   const sync = (): void => {
     label.textContent = select.options[select.selectedIndex]?.text ?? "";
+    const aria = select.getAttribute("aria-label");
+    if (aria) button.setAttribute("aria-label", aria);
+    else button.removeAttribute("aria-label");
+    const title = select.getAttribute("title");
+    if (title) button.title = title;
+    else button.removeAttribute("title");
   };
   syncers.set(select, sync);
 

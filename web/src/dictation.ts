@@ -800,9 +800,15 @@ export function createDictation(
     sidebar.tgb.addEventListener("click", openTarget);
     modal.ok.addEventListener("click", confirmTarget);
     modal.cn.addEventListener("click", cancelTarget);
-    modal.fetch.addEventListener("click", () =>
-      window.open("https://youtubetotranscript.com/", "_blank", "noopener,noreferrer"),
-    );
+    modal.fetch.addEventListener("click", () => {
+      const url = "https://youtubetotranscript.com/";
+      if (new URLSearchParams(window.location.search).has("desktop")) {
+        // The desktop shell intercepts this navigation and opens the system browser.
+        window.location.assign(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    });
     modal.tg.addEventListener("input", updateTargetState);
     modal.dlg.addEventListener("mousedown", (event) => {
       if (event.target === modal.dlg) cancelTarget();
