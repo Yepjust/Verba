@@ -59,6 +59,14 @@ const FR: Record<string, string> = {
   "Explaining…": "Explication en cours…",
   "Accept": "Accepter",
   "Dismiss": "Rejeter",
+  "Explain more": "Expliquer davantage",
+  "Hide explanation": "Masquer l'explication",
+  "Rule or convention": "Règle ou convention",
+  "Why this applies here": "Pourquoi cela s'applique ici",
+  "Explaining more…": "Explication détaillée en cours…",
+  "Couldn't load the detailed explanation.":
+    "Impossible de charger l'explication détaillée.",
+  "Try again": "Réessayer",
 
   // Menus
   "File": "Fichier",

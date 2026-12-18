@@ -2,6 +2,47 @@
 
 This log records significant changes and their evidence separately. "Implemented," "tested," "reviewed" and "accepted" are not interchangeable.
 
+## 18 December 2026 — D-044: Color comparison moved to expanded explanation only
+
+**Implemented:** restored the simple popover heading to original styling (muted strikethrough original, plain bold replacement). Added a red underline/green underline before/after pair at the top of the expanded `Explain more` panel.
+
+**Tested:** 52 frontend tests + build; live browser check confirmed simple heading original colors/decorations and expanded pair using red `rgb(220, 38, 38)` / green `rgb(22, 163, 74)` with 2px underline.
+
+**Product Owner acceptance:** Pending.
+
+## 18 December 2026 — D-043: Explanation coverage batching, retry, stronger prompts and fixtures
+
+**Implemented:** standard explanation requests are capped at 20 hunks per batch; each batch has at most two attempts, retrying only missing/empty/failed hunks. Added sanitized coverage/attempt logging (counts only; no user text). Strengthened short and detailed explanation prompts to require coverage of every meaningful part of multi-part hunks, base claims only on the exact before/after difference, use accurate plain terminology, avoid vague replacements, distinguish rules from conventions, and omit context markers. Added anonymized `fixtures/explanation_accuracy_cases.json` and prompt/provider tests including batch coverage, retry, partial results and fixture prompt wiring.
+
+**Tested:** 148 Rust tests pass (103 server + 4 acceptance + 41 schema); release build and server restart pass. Live on the 80-suggestion French passage: French UI returns **80/80** explanations (was 0/80); English UI returns **80/80** (was 51/80). First 20 observations: most explanations are now accurate/specific; residual issues remain — French explanation calls the cedilla a “tréma” (`garçons`), and the `rouge-à-lèvres, d'argents → l'argent` rewrite still deletes a list item while the explanation says “removing unnecessary items”. The latter is tracked as a separate Corrector-quality defect (not fixed by prompt changes).
+
+**Product Owner acceptance:** Pending.
+
+## 18 December 2026 — D-042: Red/green underlined correction pair; explanation accuracy test
+
+**Implemented:** popover heading now shows the original in bright red underline (`--bad`, `#dc2626`; dark `#f87171`) and the replacement in bright green underline (`--good`, `#16a34a`; dark `#4ade80`).
+
+**Tested:** 52 frontend tests + build; live browser checks confirmed computed colors (`rgb(220, 38, 38)` / `rgb(22, 163, 74)`), 2px underline, and both UI languages.
+
+**Accuracy findings (4 live checks):**
+- French text + English UI: short "m'apelle → m'appelle with a double l" and "va → vais subject agreement" accurate; detail for m'apelle accurate.
+- French text + French UI: short said m'appelle needs an "accent grave sur le e" (incorrect; the change is a second l); detail said s'appeler uses "l'auxiliaire être" (incorrect wording) and leaked `⟦m'apelle⟧` markers.
+- English text + French UI: short and detail for go → goes accurate; am → empty explained accurately as superfluous.
+- English text + English UI: short and detail for go → goes accurate; am → empty accurate.
+- Switching writing/UI languages restored to the original stored state (English UI, French writing). Follow-up prompt tightening is proposed, not implemented.
+
+**Product Owner acceptance:** Pending.
+
+## 18 December 2026 — D-041: On-demand detailed correction explanations
+
+**Implemented:** the correction popover now has an accessible `?` / Explain more button. Clicking it sends one `POST /api/explain` request for that hunk only, with the paragraph, before/after text, correction mode, writing language and UI language, plus local UTF-16 offsets for context. The expanded popover shows **Rule or convention** and **Why this applies here** from a new detailed-explanation prompt/provider call; responses are parsed as one JSON object. Detailed results are cached per hunk during the current check, in-flight requests are aborted/ignored on text, result, undo/clear, dismiss/accept or UI-language changes, and failures show a retry state without blocking Accept/Dismiss.
+
+**Tested:** 52 frontend tests and frontend build pass; 145 Rust tests pass (5 new prompt/parser tests); release server build and restart passed. Live browser check: no `/api/explain` request before clicking; one 200 response produced rule/why text in a 520px expanded popover; collapse/expand reused cache with no extra request; editing text cleared the detail; zero console errors.
+
+**Not independently reviewed.** Desktop shell unchanged.
+
+**Product Owner acceptance:** Pending.
+
 ## 18 December 2026 — D-040: Fetch transcript opens external browser in desktop build
 
 **Implemented:** the desktop shell loads Verba with a `desktop=1` query marker. Clicking Fetch transcript navigates to youtubetotranscript.com in desktop mode; the shell's navigation guard intercepts that host, launches the URL in the system browser through `ShellExecuteW`, and cancels the in-app navigation. Browser builds keep using `window.open(..., "_blank", "noopener,noreferrer")`. Added `Win32_UI_Shell` to the desktop crate's windows-sys features.

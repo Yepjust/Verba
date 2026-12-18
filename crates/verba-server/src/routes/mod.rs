@@ -30,6 +30,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(settings::get_settings).post(settings::put_settings),
         )
         .route("/api/check", post(check::check))
+        .route("/api/explain", post(check::explain_detail))
         .route("/api/dictation/score", post(dictation::dictation_score))
         .fallback_service(ServeDir::new(web_dir).fallback(ServeFile::new(index)))
         .layer(middleware::from_fn(cache_control_headers))

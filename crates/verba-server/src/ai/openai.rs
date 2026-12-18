@@ -7,8 +7,14 @@ use async_trait::async_trait;
 use serde_json::{json, Value};
 use verba_schema::HunkExplanation;
 
-use super::prompt::{build_explain_user, build_system_prompt, explain_system};
-use super::{kind_from_str, AiProvider, ExplainContext, RewriteContext};
+use super::prompt::{
+    build_explain_detail_user, build_explain_user, build_system_prompt, explain_detail_system,
+    explain_system,
+};
+use super::{
+    kind_from_str, AiProvider, DetailedExplanation, ExplainContext, ExplainDetailContext,
+    RewriteContext,
+};
 
 pub struct OpenAiProvider {
     client: reqwest::Client,
@@ -158,6 +164,52 @@ impl AiProvider for OpenAiProvider {
         }
         Ok(out)
     }
+
+    async fn explain_detail(
+        &self,
+        ctx: &ExplainDetailContext,
+    ) -> Result<DetailedExplanation, String> {
+        let user = build_explain_detail_user(ctx);
+        let raw = self
+            .chat(explain_detail_system(ctx.ui_language), user)
+            .await?;
+        parse_detailed_explanation(&raw)
+    }
+}
+
+fn detail_from_value(value: &Value) -> Option<DetailedExplanation> {
+    let rule = value.get("rule").and_then(Value::as_str)?.trim();
+    let why = value.get("why").and_then(Value::as_str)?.trim();
+    if rule.is_empty() || why.is_empty() {
+        return None;
+    }
+    Some(DetailedExplanation {
+        rule: rule.to_string(),
+        why: why.to_string(),
+    })
+}
+
+/// Parse one `{"rule": "...", "why": "..."}` object from a model response,
+/// tolerating JSON arrays, code fences or surrounding prose.
+fn parse_detailed_explanation(raw: &str) -> Result<DetailedExplanation, String> {
+    for value in json_values(raw) {
+        match value {
+            Value::Array(items) => {
+                for item in &items {
+                    if let Some(detail) = detail_from_value(item) {
+                        return Ok(detail);
+                    }
+                }
+            }
+            Value::Object(_) => {
+                if let Some(detail) = detail_from_value(&value) {
+                    return Ok(detail);
+                }
+            }
+            _ => {}
+        }
+    }
+    Err("could not parse detailed explanation".into())
 }
 
 /// Parse explanation objects from a model response. The model normally emits
@@ -299,5 +351,32 @@ mod tests {
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].id, "a");
         assert!(out[0].explanation.contains("{braces}"));
+    }
+
+    #[test]
+    fn parses_detailed_explanation_objects() {
+        let raw = "{\"rule\":\"Rule text\",\"why\":\"Why text\"}";
+        assert_eq!(
+            parse_detailed_explanation(raw),
+            Ok(DetailedExplanation {
+                rule: "Rule text".into(),
+                why: "Why text".into(),
+            })
+        );
+        let fenced = "```json\n{\"rule\":\"  R  \",\"why\":\"  W  \"}\n```";
+        assert_eq!(
+            parse_detailed_explanation(fenced),
+            Ok(DetailedExplanation {
+                rule: "R".into(),
+                why: "W".into(),
+            })
+        );
+    }
+
+    #[test]
+    fn rejects_incomplete_detailed_explanations() {
+        assert!(parse_detailed_explanation("{\"rule\":\"only rule\"}").is_err());
+        assert!(parse_detailed_explanation("{\"rule\":\"\",\"why\":\"why\"}").is_err());
+        assert!(parse_detailed_explanation("not json").is_err());
     }
 }

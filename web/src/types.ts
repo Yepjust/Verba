@@ -49,6 +49,12 @@ export interface Issue {
   detailKind?: ExplanationKind;
 }
 
+/** On-demand detailed explanation for a single correction. */
+export interface DetailedExplanation {
+  rule: string;
+  why: string;
+}
+
 export interface ClientStarted {
   event: "started";
   request_id: string;

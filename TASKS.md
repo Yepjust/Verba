@@ -453,6 +453,38 @@ A failed attempt was also re-run on the original commit before the config fix re
 **Verification:** 52 frontend tests + build; rustfmt clean; `/?desktop=1` serves the SPA. Desktop binary not rebuilt locally; Windows CI workflow must rebuild.  
 **PO acceptance:** Pending.
 
+### D-041 — On-demand detailed correction explanations: implemented
+
+**Approval:** Product Owner approved the exact task and file scope, 18 December 2026.  
+**Scope:** `web/index.html`; `web/src/main.ts`; `web/src/api.ts`; `web/src/types.ts`; `web/src/i18n.ts`; `web/src/styles.css`; `crates/verba-server/src/routes/mod.rs`; `crates/verba-server/src/routes/check.rs`; `crates/verba-server/src/ai/mod.rs`; `crates/verba-server/src/ai/openai.rs`; `crates/verba-server/src/ai/prompt.rs`.  
+**Change:** on-demand `POST /api/explain` endpoint and provider method returning `{rule, why}`; expanded anchored popover with `?`/Explain more control, loading/error/retry and per-hunk cache; cache cleared on text/results/accept/dismiss/undo/clear/UI-language changes; stale responses ignored; UI/API types and EN/FR strings added.  
+**Verification:** 52 frontend tests + build; 145 Rust tests + release build; live one-request/rule-why/cache/invalidation checks and zero console errors. Independent review not performed.  
+**PO acceptance:** Pending.
+
+### D-042 — Colored correction pair and explanation accuracy test: implemented
+
+**Approval:** Product Owner request, 18 December 2026.  
+**Scope:** `web/src/styles.css` for the red/green underline styling; live accuracy test across EN/FR UI and writing languages.  
+**Change:** popover original rendered bright red underlined; replacement bright green underlined; dark-theme tokens included.  
+**Verification:** frontend tests/build pass; computed styles and both languages verified live. Accuracy report: English explanations accurate in both UIs for tested English text; French UI produced two inaccuracies for the French spelling hunk (wrong "accent grave" claim; wrong "auxiliaire être" terminology + leaked ⟦⟧ markers). Prompt follow-up not yet implemented.  
+**PO acceptance:** Pending.
+
+### D-043 — Explanation coverage and prompt accuracy hardening: implemented
+
+**Approval:** Product Owner instruction to implement the explanation accuracy plan, 18 December 2026.  
+**Scope:** `crates/verba-server/src/routes/check.rs`; `crates/verba-server/src/ai/prompt.rs`; `fixtures/explanation_accuracy_cases.json`; project memory.  
+**Change:** explanation batches capped at 20 hunks with one bounded retry for failed/empty/partial batches; sanitized coverage/attempt logs; short and detailed explanation prompts tightened for multi-part exact-difference coverage, accurate terminology, rules vs conventions, no vague replacements, no context markers. Added anonymized fixtures and 6 new tests (batch cap/preservation, failed retry, partial/empty retry, complete no-retry/exhausted partial, prompt requirements, fixture wiring).  
+**Verification:** 148 Rust tests + release build + restart. Live French-UI check: 80/80 explanations (previously 0/80); live English-UI check: 80/80 (previously 51/80). Residual accuracy issues observed: French "tréma" for cedilla; list-item deletion in #16 remains a Corrector-quality defect for separate follow-up.  
+**PO acceptance:** Pending.
+
+### D-044 — Color comparison in expanded explanation only: implemented
+
+**Approval:** Product Owner instruction, 18 December 2026.  
+**Scope:** `web/src/styles.css`; `web/src/main.ts`.  
+**Change:** reverted simple popover heading color/underline styling; expanded `#pd` now starts with red-underlined original → green-underlined replacement pair before rule/why sections.  
+**Verification:** 52 frontend tests + build; live computed styles verified in simple and expanded states.  
+**PO acceptance:** Pending.
+
 ### V-001 — Prevent asynchronous Corrector results from acting on changed text
 
 **Task status:** **Accepted by Product Owner on 23 November 2026** after delegated Architect/builder verification.  

@@ -1,7 +1,7 @@
 import "./styles.css";
 
 import { trapFocus } from "./a11y";
-import { check, getHealth, getModels, putSettings } from "./api";
+import { check, explainDetail, getHealth, getModels, putSettings } from "./api";
 import {
   hasHighlightApi,
   offsetAtPoint,
@@ -16,6 +16,7 @@ import { createShell } from "./shell";
 import { initUiLanguage, onUiLanguage, t } from "./i18n";
 import type {
   ClientEvent,
+  DetailedExplanation,
   ExplanationKind,
   Issue,
   IssueKind,
@@ -68,6 +69,9 @@ const pt = el<HTMLDivElement>("pt");
 const po = el<HTMLElement>("po");
 const pf = el<HTMLSpanElement>("pf");
 const pw = el<HTMLDivElement>("pw");
+const pmore = el<HTMLButtonElement>("pmore");
+const pmoretx = el<HTMLSpanElement>("pmoretx");
+const pd = el<HTMLDivElement>("pd");
 const il = el<HTMLDivElement>("il");
 const nCount = el<HTMLSpanElement>("n");
 const side = el<HTMLElement>("side");
@@ -97,6 +101,14 @@ let pendingIssues: Issue[] = [];
 let pendingExplanations = new Map<string, { explanation: string; kind?: ExplanationKind }>();
 const dismissed = new Set<string>();
 
+// On-demand detailed explanations for the current result set. Entries are
+// keyed by issue id and cleared whenever text or results change.
+let detailGeneration = 0;
+let detailExpanded = false;
+const detailCache = new Map<string, DetailedExplanation>();
+const detailErrors = new Set<string>();
+const detailRequests = new Map<string, { controller: AbortController; token: number }>();
+
 /** Frozen inputs and text for the active check; used to reject stale results. */
 interface CheckContext {
   text: string;
@@ -108,6 +120,8 @@ interface CheckContext {
 }
 
 let checkContext: CheckContext | null = null;
+/** Inputs that produced the current result set; retained after the check ends. */
+let resultMeta: Pick<CheckContext, "mode" | "writing" | "language"> | null = null;
 let checkActive = false;
 /** Shell's model placeholder before getModels() resolves. */
 const MODEL_PLACEHOLDER = "…";
@@ -163,6 +177,7 @@ function insertPlainText(text: string): void {
 
 function applyHistory(entry: HistoryEntry | undefined): void {
   cancelPendingCheck();
+  resetDetails();
   hidePopover();
   activeId = null;
   editor.innerHTML = entry?.html ?? "";
@@ -186,6 +201,8 @@ const shell = createShell({
   onCopyText: () => void copyCorrectedText(),
   onClear: () => {
     cancelPendingCheck();
+    resetDetails();
+    resultMeta = null;
     // cancelPendingCheck() is a no-op once a check completed, so the completed
     // suggestion popover must be closed unconditionally here.
     closePopover();
@@ -349,6 +366,8 @@ async function runCheck(): Promise<void> {
   const text = serialize(editor);
   if (!text.trim()) {
     cancelPendingCheck();
+    resetDetails();
+    resultMeta = null;
     closePopover();
     issues = [];
     lastCheckedText = text;
@@ -368,6 +387,8 @@ async function runCheck(): Promise<void> {
     language: shell.language(),
     model: shell.model(),
   };
+  resultMeta = { mode: context.mode, writing: context.writing, language: context.language };
+  resetDetails();
   checkContext = context;
   checkActive = true;
   currentRequest = null;
@@ -617,13 +638,188 @@ function hidePopover(): void {
   }
 }
 
+function currentPopoverIssue(): Issue | undefined {
+  return (pop as HTMLDivElement & { _issue?: Issue })._issue;
+}
+
+/** Clear cached/in-flight detailed explanations when text or results change. */
+function resetDetails(): void {
+  detailGeneration += 1;
+  for (const request of detailRequests.values()) request.controller.abort();
+  detailRequests.clear();
+  detailCache.clear();
+  detailErrors.clear();
+  detailExpanded = false;
+  pd.hidden = true;
+  pd.replaceChildren();
+  pop.classList.remove("expanded");
+  pmore.setAttribute("aria-expanded", "false");
+  pmore.disabled = false;
+  pmore.title = t("Explain more");
+  pmoretx.textContent = t("Explain more");
+}
+
+/** The server's paragraph unit is one line; locate the one containing issue. */
+function paragraphForIssue(
+  issue: Issue,
+): { paragraph: string; startUtf16: number; endUtf16: number } | null {
+  const text = serialize(editor);
+  const start = Math.max(0, Math.min(issue.utf16.start, text.length));
+  const end = Math.max(start, Math.min(issue.utf16.end, text.length));
+  const lineStart = start <= 0 ? 0 : text.lastIndexOf("\n", start - 1) + 1;
+  let lineEnd = text.indexOf("\n", start);
+  if (lineEnd === -1) lineEnd = text.length;
+  let paragraph = text.slice(lineStart, lineEnd);
+  if (paragraph.endsWith("\r")) paragraph = paragraph.slice(0, -1);
+  if (!paragraph.trim()) return null;
+  return {
+    paragraph,
+    startUtf16: start - lineStart,
+    endUtf16: Math.min(Math.max(0, end - lineStart), paragraph.length),
+  };
+}
+
+async function loadDetail(issue: Issue): Promise<void> {
+  if (checkActive) return;
+  if (detailCache.has(issue.id) || detailRequests.has(issue.id)) {
+    detailExpanded = true;
+    if (activeId === issue.id) {
+      renderDetail(issue);
+      positionPopover(issue);
+    }
+    return;
+  }
+  if (!issues.some((item) => item.id === issue.id)) return;
+  const info = paragraphForIssue(issue);
+  if (!info) {
+    detailErrors.add(issue.id);
+    detailExpanded = true;
+    if (activeId === issue.id) {
+      renderDetail(issue);
+      positionPopover(issue);
+    }
+    return;
+  }
+  detailErrors.delete(issue.id);
+  detailExpanded = true;
+  const meta = resultMeta ?? {
+    mode: shell.mode(),
+    writing: shell.writing(),
+    language: shell.language(),
+  };
+  const token = detailGeneration;
+  const controller = new AbortController();
+  detailRequests.set(issue.id, { controller, token });
+  if (activeId === issue.id) {
+    renderDetail(issue);
+    positionPopover(issue);
+  }
+  try {
+    const detail = await explainDetail(
+      {
+        paragraph: info.paragraph,
+        original: issue.original,
+        replacement: issue.replacement,
+        mode: meta.mode,
+        language: meta.writing,
+        uiLanguage: shell.language(),
+        utf16Start: info.startUtf16,
+        utf16End: info.endUtf16,
+      },
+      controller.signal,
+    );
+    if (token !== detailGeneration) return;
+    detailRequests.delete(issue.id);
+    detailCache.set(issue.id, detail);
+    if (activeId === issue.id) {
+      renderDetail(issue);
+      positionPopover(issue);
+    }
+  } catch (error) {
+    if (token !== detailGeneration) return;
+    if ((error as Error).name === "AbortError") return;
+    detailRequests.delete(issue.id);
+    detailErrors.add(issue.id);
+    if (activeId === issue.id) {
+      renderDetail(issue);
+      positionPopover(issue);
+    }
+  }
+}
+
+function renderDetail(issue: Issue): void {
+  const cached = detailCache.get(issue.id);
+  const loading = detailRequests.has(issue.id);
+  const failed = detailErrors.has(issue.id);
+  pop.classList.toggle("expanded", detailExpanded);
+  pmore.setAttribute("aria-expanded", String(detailExpanded));
+  pmore.disabled = checkActive || loading;
+  if (!detailExpanded) {
+    pd.hidden = true;
+    pd.replaceChildren();
+    pmoretx.textContent = t("Explain more");
+    pmore.title = t("Explain more");
+    return;
+  }
+  pd.hidden = false;
+  if (loading) {
+    pmoretx.textContent = t("Explaining more…");
+    pmore.title = t("Explaining more…");
+    pd.textContent = t("Explaining more…");
+  } else if (failed) {
+    pmoretx.textContent = t("Try again");
+    pmore.title = t("Try again");
+    pd.textContent = t("Couldn't load the detailed explanation.");
+  } else if (cached) {
+    pmoretx.textContent = t("Hide explanation");
+    pmore.title = t("Hide explanation");
+    pd.innerHTML =
+      `<div class="pdpair"><s>${escapeHtml(issue.original)}</s> → <span>${escapeHtml(issue.replacement)}</span></div>` +
+      `<h5>${escapeHtml(t("Rule or convention"))}</h5><p>${escapeHtml(cached.rule)}</p>` +
+      `<h5>${escapeHtml(t("Why this applies here"))}</h5><p>${escapeHtml(cached.why)}</p>`;
+  } else {
+    detailExpanded = false;
+    pop.classList.remove("expanded");
+    pmore.setAttribute("aria-expanded", "false");
+    pd.hidden = true;
+    pd.replaceChildren();
+    pmoretx.textContent = t("Explain more");
+    pmore.title = t("Explain more");
+  }
+}
+
+pmore.addEventListener("click", () => {
+  const issue = currentPopoverIssue();
+  if (!issue || checkActive) return;
+  if (detailRequests.has(issue.id)) return;
+  if (detailExpanded && !detailErrors.has(issue.id)) {
+    detailExpanded = false;
+    renderDetail(issue);
+    positionPopover(issue);
+    return;
+  }
+  if (detailErrors.has(issue.id)) {
+    void loadDetail(issue);
+    return;
+  }
+  void loadDetail(issue);
+});
+
 function showPopoverFor(issue: Issue): void {
+  const previousId = activeId;
   activeId = issue.id;
   pt.textContent = issueLabel(issue);
   po.textContent = issue.original;
   pf.textContent = issue.replacement;
   pw.textContent = issue.explanation || (finished ? t("Suggested change") : t("Explaining…"));
   (pop as HTMLDivElement & { _issue?: Issue })._issue = issue;
+  if (previousId !== issue.id) {
+    detailExpanded =
+      detailCache.has(issue.id) ||
+      detailRequests.has(issue.id) ||
+      detailErrors.has(issue.id);
+  }
+  renderDetail(issue);
   renderHighlights(editor, visibleIssues(), issue.id);
   showPopover();
   positionPopover(issue);
@@ -687,6 +883,7 @@ ac.addEventListener("click", () => {
   // Record the pre-accept state (text with the error + its highlight) before
   // changing anything, so Undo can restore both.
   history.snapshot();
+  resetDetails();
   replaceRange(issue, issue.replacement);
   issues = issues.filter((i) => i.id !== issue.id);
   // Remaining highlights stay attached: the browser adjusted their live ranges
@@ -715,6 +912,7 @@ el<HTMLButtonElement>("ds").addEventListener("click", () => {
   const issue = (pop as HTMLDivElement & { _issue?: Issue })._issue;
   if (!issue) return;
   dismissed.add(signature(issue));
+  resetDetails();
   closePopover();
   refresh();
 });
@@ -768,6 +966,7 @@ editor.addEventListener("click", (event) => {
 editor.addEventListener("input", () => {
   // Any edit invalidates a pending check; the user presses Check again.
   cancelPendingCheck();
+  resetDetails();
   // Manual mode: never re-check or re-render on typing.
   markEdited();
   history.scheduleSnapshot();
@@ -831,6 +1030,7 @@ onUiLanguage(() => {
   } else {
     shell.setStatus(t("Ready"));
   }
+  resetDetails();
   const open = activeId ? issues.find((issue) => issue.id === activeId) : null;
   if (open) showPopoverFor(open);
   else closePopover();

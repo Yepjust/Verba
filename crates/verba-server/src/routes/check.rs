@@ -6,13 +6,15 @@ use std::sync::Arc;
 
 use async_stream::stream;
 use axum::extract::State;
+use axum::http::StatusCode;
 use axum::response::sse::{Event, KeepAlive, Sse};
 use axum::Json;
 use futures::Stream;
+use serde::{Deserialize, Serialize};
 
 use verba_schema::{
     diff_to_hunks, ByteRange, CheckRequest, ClientDone, ClientError, ClientEvent, ClientStarted,
-    Highlights, Hunk, HunkExplanation, Issue, Language, OffsetMap, ParagraphError,
+    Highlights, Hunk, HunkExplanation, Issue, Language, OffsetMap, ParagraphError, Utf16Range,
 };
 
 use crate::ai::prompt::PROMPT_VERSION;
@@ -20,12 +22,89 @@ use crate::ai::rewrite::{
     contrast_quote_ranges, keep_french_typography, normalize_quote_style, normalize_rewrite,
     split_paragraphs, validate_rewrite,
 };
-use crate::ai::{AiProvider, ExplainContext, RewriteContext};
+use crate::ai::{
+    AiProvider, DetailedExplanation, ExplainContext, ExplainDetailContext, RewriteContext,
+};
 use crate::cache::cache_key;
 use crate::state::AppState;
 
 fn sse(event: ClientEvent) -> Event {
     Event::default().data(event.to_line())
+}
+
+#[derive(Debug, Deserialize)]
+pub(crate) struct ExplainDetailRequest {
+    paragraph: String,
+    original: String,
+    replacement: String,
+    mode: verba_schema::Mode,
+    /// The text's writing language.
+    language: Language,
+    /// The app's UI language for the explanation.
+    ui_language: Language,
+    #[serde(default)]
+    utf16_start: Option<usize>,
+    #[serde(default)]
+    utf16_end: Option<usize>,
+}
+
+#[derive(Debug, Serialize)]
+pub(crate) struct ApiError {
+    error: String,
+}
+
+type DetailError = (StatusCode, Json<ApiError>);
+
+fn detail_error(status: StatusCode, message: &str) -> DetailError {
+    (
+        status,
+        Json(ApiError {
+            error: message.to_string(),
+        }),
+    )
+}
+
+/// On-demand, deeper explanation of one correction. Called only when the user
+/// asks for more detail in the correction popover.
+pub(crate) async fn explain_detail(
+    State(state): State<Arc<AppState>>,
+    Json(req): Json<ExplainDetailRequest>,
+) -> Result<Json<DetailedExplanation>, DetailError> {
+    if req.paragraph.trim().is_empty() || req.original.trim().is_empty() {
+        return Err(detail_error(
+            StatusCode::BAD_REQUEST,
+            "invalid explanation request",
+        ));
+    }
+    let Some(provider) = state.provider() else {
+        return Err(detail_error(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "No AI provider is configured. Add an API key in Settings.",
+        ));
+    };
+    let context_range = match (req.utf16_start, req.utf16_end) {
+        (Some(start), Some(end)) if start <= end => {
+            OffsetMap::new(&req.paragraph).utf16_to_bytes(Utf16Range { start, end })
+        }
+        _ => None,
+    };
+    let ctx = ExplainDetailContext {
+        paragraph: req.paragraph,
+        original: req.original,
+        replacement: req.replacement,
+        context_range,
+        mode: req.mode,
+        language: req.language,
+        ui_language: req.ui_language,
+    };
+    provider
+        .explain_detail(&ctx)
+        .await
+        .map(Json)
+        .map_err(|_| {
+            eprintln!("verba: detailed explanation failed");
+            detail_error(StatusCode::BAD_GATEWAY, "detailed explanation failed")
+        })
 }
 
 /// Rewrite one paragraph, retrying once with a stricter reminder if the output
@@ -118,24 +197,63 @@ fn merge_explanations(
     }
 }
 
-/// Split the first explanation pass into the explanations to emit and the
-/// hunks that still need one. A failed first request produces neither, so the
-/// caller does not retry the whole set after a total failure.
-fn first_pass_explanations(
-    known_ids: &HashSet<String>,
-    first: Result<Vec<HunkExplanation>, String>,
+/// Small explanation batches keep reasoning models inside their completion
+/// budget so later hunks are not silently truncated.
+const EXPLANATION_BATCH_SIZE: usize = 20;
+
+/// Request explanations in bounded batches. Each batch is tried at most twice:
+/// a failed, empty, or partial response retries only the hunks still missing.
+/// Logs contain only counts and attempt numbers, never user text.
+async fn collect_explanations(
+    provider: &dyn AiProvider,
+    paragraph: &str,
     hunks: &[Hunk],
-) -> (Vec<HunkExplanation>, Vec<Hunk>) {
-    match first {
-        Ok(first) => {
-            let explanations = valid_explanations(known_ids, first);
-            let explained_ids: HashSet<String> =
-                explanations.iter().map(|e| e.id.clone()).collect();
-            let missing = missing_hunks(hunks, &explained_ids);
-            (explanations, missing)
+    language: Language,
+) -> Vec<HunkExplanation> {
+    let mut collected = Vec::new();
+    for chunk in hunks.chunks(EXPLANATION_BATCH_SIZE) {
+        let known_ids: HashSet<String> = chunk.iter().map(|h| h.id.clone()).collect();
+        let mut batch: Vec<HunkExplanation> = Vec::new();
+        let mut missing = chunk.to_vec();
+        for attempt in 0..2 {
+            if missing.is_empty() {
+                break;
+            }
+            let requested = missing.len();
+            match provider
+                .explain_hunks(&ExplainContext {
+                    paragraph: paragraph.to_string(),
+                    hunks: missing.clone(),
+                    language,
+                })
+                .await
+            {
+                Ok(raw) => {
+                    let valid = valid_explanations(&known_ids, raw);
+                    merge_explanations(&mut batch, valid);
+                    let explained_ids: HashSet<String> =
+                        batch.iter().map(|e| e.id.clone()).collect();
+                    missing = missing_hunks(chunk, &explained_ids);
+                }
+                Err(_) => {
+                    eprintln!(
+                        "verba: explanation request failed on attempt {} for {} hunk(s)",
+                        attempt + 1,
+                        requested
+                    );
+                }
+            }
         }
-        Err(_) => (Vec::new(), Vec::new()),
+        if batch.len() < chunk.len() {
+            eprintln!(
+                "verba: explanation coverage incomplete ({}/{} hunk(s))",
+                batch.len(),
+                chunk.len()
+            );
+        }
+        collected.extend(batch);
     }
+    collected
 }
 
 pub(crate) async fn check(
@@ -266,40 +384,11 @@ pub(crate) async fn check(
             })));
         }
 
-        // Explanations, after every highlight is in place. The provider may
-        // return fewer explanations than hunks, so retry once for any missing
-        // hunk IDs. Only a successful first request is followed by a retry: a
-        // failed first request emits no explanations (the UI falls back to
-        // "Suggested change") instead of repeating the whole request. A retry
-        // that still falls short is not fatal either.
+        // Explanations, after every highlight is in place, requested in bounded
+        // batches with one retry for missing/failed hunks per batch.
         if !all_hunks.is_empty() {
-            let known_ids: HashSet<String> = all_hunks.iter().map(|h| h.id.clone()).collect();
-            let first = provider
-                .explain_hunks(&ExplainContext {
-                    paragraph: text.clone(),
-                    hunks: all_hunks.clone(),
-                    language: ui_language,
-                })
-                .await;
-            let (mut explanations, missing) =
-                first_pass_explanations(&known_ids, first, &all_hunks);
-
-            if !missing.is_empty() {
-                if let Ok(retry) = provider
-                    .explain_hunks(&ExplainContext {
-                        paragraph: text.clone(),
-                        hunks: missing,
-                        language: ui_language,
-                    })
-                    .await
-                {
-                    merge_explanations(
-                        &mut explanations,
-                        valid_explanations(&known_ids, retry),
-                    );
-                }
-            }
-
+            let explanations =
+                collect_explanations(&*provider, &text, &all_hunks, ui_language).await;
             for explanation in explanations {
                 yield Ok(sse(ClientEvent::Explanation(explanation)));
             }
@@ -351,6 +440,64 @@ mod tests {
         hunks.iter().map(|h| h.id.as_str()).collect()
     }
 
+    struct MockExplainProvider {
+        results: std::sync::Mutex<std::collections::VecDeque<Result<Vec<HunkExplanation>, String>>>,
+        calls: std::sync::Mutex<Vec<Vec<String>>>,
+    }
+
+    impl MockExplainProvider {
+        fn new(results: Vec<Result<Vec<HunkExplanation>, String>>) -> Self {
+            Self {
+                results: std::sync::Mutex::new(results.into()),
+                calls: std::sync::Mutex::new(Vec::new()),
+            }
+        }
+
+        fn calls(&self) -> Vec<Vec<String>> {
+            self.calls.lock().unwrap().clone()
+        }
+    }
+
+    #[async_trait::async_trait]
+    impl AiProvider for MockExplainProvider {
+        async fn rewrite(&self, _ctx: &RewriteContext) -> Result<String, String> {
+            Err("unused".into())
+        }
+
+        async fn explain_hunks(
+            &self,
+            ctx: &ExplainContext,
+        ) -> Result<Vec<HunkExplanation>, String> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push(ctx.hunks.iter().map(|h| h.id.clone()).collect());
+            self.results
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or_else(|| Err("no queued result".into()))
+        }
+
+        async fn explain_detail(
+            &self,
+            _ctx: &ExplainDetailContext,
+        ) -> Result<DetailedExplanation, String> {
+            Err("unused".into())
+        }
+    }
+
+    fn explanations_for(hunks: &[Hunk], label: &str) -> Vec<HunkExplanation> {
+        hunks.iter().map(|h| explanation(&h.id, label)).collect()
+    }
+
+    fn calls_as_str(calls: &[Vec<String>]) -> Vec<Vec<&str>> {
+        calls
+            .iter()
+            .map(|call| call.iter().map(String::as_str).collect())
+            .collect()
+    }
+
     #[test]
     fn valid_explanations_drops_unknown_and_duplicate_ids() {
         let known: HashSet<String> = ["h1", "h2"].iter().map(|id| id.to_string()).collect();
@@ -399,46 +546,98 @@ mod tests {
         assert_eq!(base[2].explanation, "third");
     }
 
-    #[test]
-    fn failed_first_pass_does_not_request_a_retry() {
-        let hunks = vec![hunk("h1"), hunk("h2")];
-        let known: HashSet<String> = hunks.iter().map(|h| h.id.clone()).collect();
+    #[tokio::test]
+    async fn explanation_batches_are_capped_and_preserve_all_results() {
+        let hunks: Vec<Hunk> = (0..45).map(|i| hunk(&format!("h{i}"))).collect();
+        let provider = MockExplainProvider::new(vec![
+            Ok(explanations_for(&hunks[0..20], "first")),
+            Ok(explanations_for(&hunks[20..40], "second")),
+            Ok(explanations_for(&hunks[40..45], "third")),
+        ]);
 
-        let (explanations, missing) =
-            first_pass_explanations(&known, Err("auth failed".into()), &hunks);
+        let out = collect_explanations(&provider, "paragraph", &hunks, Language::English).await;
 
-        assert!(explanations.is_empty());
-        assert!(missing.is_empty());
+        assert_eq!(out.len(), 45);
+        assert_eq!(ids(&out)[0], "h0");
+        assert_eq!(ids(&out)[44], "h44");
+        assert_eq!(
+            calls_as_str(&provider.calls()),
+            vec![
+                hunks[0..20]
+                    .iter()
+                    .map(|h| h.id.as_str())
+                    .collect::<Vec<_>>(),
+                hunks[20..40]
+                    .iter()
+                    .map(|h| h.id.as_str())
+                    .collect::<Vec<_>>(),
+                hunks[40..45]
+                    .iter()
+                    .map(|h| h.id.as_str())
+                    .collect::<Vec<_>>(),
+            ]
+        );
     }
 
-    #[test]
-    fn partial_first_pass_retries_only_missing_ids() {
+    #[tokio::test]
+    async fn failed_explanation_batch_is_retried_once() {
+        let hunks = vec![hunk("h1"), hunk("h2")];
+        let provider = MockExplainProvider::new(vec![
+            Err("temporary failure".into()),
+            Ok(explanations_for(&hunks, "ok")),
+        ]);
+
+        let out = collect_explanations(&provider, "paragraph", &hunks, Language::French).await;
+
+        assert_eq!(ids(&out), vec!["h1", "h2"]);
+        assert_eq!(
+            calls_as_str(&provider.calls()),
+            vec![vec!["h1", "h2"], vec!["h1", "h2"]]
+        );
+    }
+
+    #[tokio::test]
+    async fn partial_or_empty_batch_retries_only_missing_hunks() {
         let hunks = vec![hunk("h1"), hunk("h2"), hunk("h3")];
-        let known: HashSet<String> = hunks.iter().map(|h| h.id.clone()).collect();
+        let provider = MockExplainProvider::new(vec![
+            Ok(vec![explanation("h1", "first"), explanation("unknown", "noise")]),
+            Ok(vec![explanation("h2", "second"), explanation("h3", "third")]),
+        ]);
 
-        let (explanations, missing) = first_pass_explanations(
-            &known,
-            Ok(vec![explanation("h1", "first")]),
-            &hunks,
+        let out = collect_explanations(&provider, "paragraph", &hunks, Language::English).await;
+
+        assert_eq!(ids(&out), vec!["h1", "h2", "h3"]);
+        assert_eq!(
+            calls_as_str(&provider.calls()),
+            vec![vec!["h1", "h2", "h3"], vec!["h2", "h3"]]
         );
 
-        assert_eq!(ids(&explanations), vec!["h1"]);
-        assert_eq!(hunk_ids(&missing), vec!["h2", "h3"]);
+        let empty = MockExplainProvider::new(vec![
+            Ok(vec![]),
+            Ok(explanations_for(&hunks, "second try")),
+        ]);
+        let out = collect_explanations(&empty, "paragraph", &hunks, Language::French).await;
+        assert_eq!(ids(&out), vec!["h1", "h2", "h3"]);
+        assert_eq!(empty.calls().len(), 2);
     }
 
-    #[test]
-    fn complete_first_pass_does_not_request_a_retry() {
+    #[tokio::test]
+    async fn complete_batch_is_not_retried_and_exhausted_retry_keeps_partial() {
         let hunks = vec![hunk("h1"), hunk("h2")];
-        let known: HashSet<String> = hunks.iter().map(|h| h.id.clone()).collect();
+        let complete = MockExplainProvider::new(vec![Ok(explanations_for(&hunks, "ok"))]);
+        let out =
+            collect_explanations(&complete, "paragraph", &hunks, Language::English).await;
+        assert_eq!(out.len(), 2);
+        assert_eq!(complete.calls().len(), 1);
 
-        let (explanations, missing) = first_pass_explanations(
-            &known,
-            Ok(vec![explanation("h1", "first"), explanation("h2", "second")]),
-            &hunks,
-        );
-
-        assert_eq!(ids(&explanations), vec!["h1", "h2"]);
-        assert!(missing.is_empty());
+        let partial = MockExplainProvider::new(vec![
+            Ok(vec![explanation("h1", "valid")]),
+            Err("still failing".into()),
+        ]);
+        let out =
+            collect_explanations(&partial, "paragraph", &hunks, Language::French).await;
+        assert_eq!(ids(&out), vec!["h1"]);
+        assert_eq!(partial.calls().len(), 2);
     }
 
     #[test]

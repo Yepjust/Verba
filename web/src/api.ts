@@ -1,6 +1,7 @@
 import type {
   Attempt,
   ClientEvent,
+  DetailedExplanation,
   HealthResponse,
   Language,
   Mode,
@@ -47,6 +48,49 @@ export async function check(
     (payload) => onEvent(JSON.parse(payload) as ClientEvent),
     signal,
   );
+}
+
+/** Request a deeper explanation of one correction; only called on demand. */
+export async function explainDetail(
+  input: {
+    paragraph: string;
+    original: string;
+    replacement: string;
+    mode: Mode;
+    language: Language;
+    uiLanguage: Language;
+    utf16Start?: number;
+    utf16End?: number;
+  },
+  signal?: AbortSignal,
+): Promise<DetailedExplanation> {
+  const resp = await fetch(url("/api/explain"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      paragraph: input.paragraph,
+      original: input.original,
+      replacement: input.replacement,
+      mode: input.mode,
+      language: input.language,
+      ui_language: input.uiLanguage,
+      utf16_start: input.utf16Start,
+      utf16_end: input.utf16End,
+    }),
+    signal,
+  });
+  if (!resp.ok) throw new Error(`explain failed: ${resp.status}`);
+  const data = (await resp.json()) as Partial<DetailedExplanation> | null;
+  if (
+    !data ||
+    typeof data.rule !== "string" ||
+    typeof data.why !== "string" ||
+    !data.rule.trim() ||
+    !data.why.trim()
+  ) {
+    throw new Error("invalid detailed explanation response");
+  }
+  return { rule: data.rule, why: data.why };
 }
 
 export async function getHealth(): Promise<HealthResponse> {

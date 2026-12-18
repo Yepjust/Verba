@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "fr-agreement-plural",
+      "language": "french",
+      "mode": "correct",
+      "category": "agreement",
+      "paragraph": "Elle a des cheveux blondes.",
+      "before": "blondes",
+      "after": "blonds",
+      "focus": "plural agreement"
+    },
+    {
+      "id": "fr-spelling-accent",
+      "language": "french",
+      "mode": "correct",
+      "category": "spelling",
+      "paragraph": "Elle a decide de partir.",
+      "before": "decide",
+      "after": "décidé",
+      "focus": "acute accent"
+    },
+    {
+      "id": "fr-punctuation-comma",
+      "language": "french",
+      "mode": "correct",
+      "category": "punctuation",
+      "paragraph": "Bonjour Marie et bienvenue.",
+      "before": "Bonjour Marie",
+      "after": "Bonjour, Marie",
+      "focus": "comma"
+    },
+    {
+      "id": "fr-mixed-gender-punctuation",
+      "language": "french",
+      "mode": "correct",
+      "category": "mixed",
+      "paragraph": "Une jour elles partent.",
+      "before": "Une jour ",
+      "after": "Un jour, ",
+      "focus": "article gender and comma"
+    },
+    {
+      "id": "en-agreement-third-person",
+      "language": "english",
+      "mode": "correct",
+      "category": "agreement",
+      "paragraph": "He go to school every day.",
+      "before": "go",
+      "after": "goes",
+      "focus": "third-person singular agreement"
+    },
+    {
+      "id": "en-mixed-extra-word",
+      "language": "english",
+      "mode": "correct",
+      "category": "mixed",
+      "paragraph": "I am agree with you.",
+      "before": "am agree",
+      "after": "agree",
+      "focus": "subject-verb agreement and extra word"
+    }
+  ]
+}

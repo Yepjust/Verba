@@ -539,6 +539,39 @@ Each entry should include the date, application location/context, Product Owner 
 **Linked task:** D-040.  
 **Acceptance:** Pending.
 
+## UF-063 — More detailed explanations on demand
+
+**Date:** 18 December 2026  
+**Product Owner request:** make the LLM more aware of context/rules and add a question-mark control in the correction popup that requests a bigger explanation of the rule/convention and why the specific change is needed; keep it on demand, not automatic. Approved the bounded task as written.  
+**Result:** correction popover has `?` / Explain more; one `POST /api/explain` request per selected correction when clicked; expanded panel shows Rule or convention and Why this applies here in the UI language; cached per hunk for the current check and cleared on text/results changes; Accept/Dismiss unaffected by failure.  
+**Verification:** 52 frontend tests + build, 145 Rust tests + release build; live browser check confirmed one request only after click, rule/why response, cache reuse and clearing on edit, zero console errors.  
+**Linked task:** D-041.  
+**Acceptance:** Pending.
+
+## UF-064 — Underline wrong/corrected versions; test explanation accuracy
+
+**Date:** 18 December 2026  
+**Product Owner request:** test explanation accuracy in English and French; underline wrong versions in bright red and corrected versions in bright green.  
+**Result:** popover now shows original bright red underlined and replacement bright green underlined. Live tests across both UI/writing languages: English explanations accurate for tested cases; French UI showed wrong "accent grave" explanation and wrong "auxiliaire être" terminology/fragment markers for French m'apelle → m'appelle.  
+**Linked task:** D-042.  
+**Acceptance:** Pending; prompt tightening proposed.
+
+## UF-065 — Explanation accuracy plan implemented and verified
+
+**Date:** 18 December 2026  
+**Product Owner instruction:** implement the proposed plan after testing short explanations on the 80-suggestion French passage.  
+**Result:** added bounded 20-hunk explanation batches with single retry, sanitized coverage logging, tightened short/detailed prompt contracts, and anonymized accuracy fixtures/tests. Live checks: French UI now returns 80/80 explanations (was 0/80); English UI 80/80 (was 51/80). Most first-20 explanations improved; French UI still mislabels cedilla as “tréma” on garçons, and suggestion #16 (`rouge-à-lèvres, d'argents → l'argent`) still deletes a list item, tracked as a separate Corrector-quality defect.  
+**Linked task:** D-043.  
+**Acceptance:** Pending.
+
+## UF-066 — Color comparison belongs in expanded explanation only
+
+**Date:** 18 December 2026  
+**Product Owner instruction:** revert the simple popover highlighting color change; apply red/green coloring only in the expanded explanation.  
+**Result:** simple popover heading restored to original (muted struck-through original, plain bold replacement); expanded `#pd` begins with red-underlined before → green-underlined after pair. 52 frontend tests + build pass; live computed styles verified.  
+**Linked task:** D-044.  
+**Acceptance:** Pending.
+
 ## Historical Dictation player feedback
 
 **Source:** Prior-session summary and quoted element comments supplied in the conversation checkpoint. This is not a new acceptance decision.

@@ -6,7 +6,8 @@ pub mod prompt;
 pub mod rewrite;
 
 use async_trait::async_trait;
-use verba_schema::{ExplanationKind, Hunk, HunkExplanation, Language, Mode, ModeOptions};
+use serde::{Deserialize, Serialize};
+use verba_schema::{ByteRange, ExplanationKind, Hunk, HunkExplanation, Language, Mode, ModeOptions};
 
 /// Everything the rewrite call needs for one paragraph.
 #[derive(Debug, Clone)]
@@ -29,6 +30,28 @@ pub struct ExplainContext {
     pub language: Language,
 }
 
+/// Everything the on-demand detailed explanation needs for one correction.
+#[derive(Debug, Clone)]
+pub struct ExplainDetailContext {
+    pub paragraph: String,
+    pub original: String,
+    pub replacement: String,
+    /// Optional UTF-8 byte range of the correction inside `paragraph`.
+    pub context_range: Option<ByteRange>,
+    pub mode: Mode,
+    /// The text's writing language.
+    pub language: Language,
+    /// The app's UI language; the detailed explanation is written in it.
+    pub ui_language: Language,
+}
+
+/// A longer explanation returned only when the user asks for more detail.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DetailedExplanation {
+    pub rule: String,
+    pub why: String,
+}
+
 /// A source of model output.
 #[async_trait]
 pub trait AiProvider: Send + Sync {
@@ -37,6 +60,9 @@ pub trait AiProvider: Send + Sync {
 
     /// Return an explanation (and a finer kind) for each hunk.
     async fn explain_hunks(&self, ctx: &ExplainContext) -> Result<Vec<HunkExplanation>, String>;
+
+    /// Return a fuller rule/context explanation for one correction.
+    async fn explain_detail(&self, ctx: &ExplainDetailContext) -> Result<DetailedExplanation, String>;
 }
 
 /// Map a finer kind string from a model to an [`ExplanationKind`]. Unknown
