@@ -3,6 +3,7 @@ export const DEFAULT_TYPE_SECONDS = 30;
 
 const LISTEN_KEY = "verba.dictation.listen";
 const TYPE_KEY = "verba.dictation.type";
+const CAPTIONS_KEY = "verba.dictation.captions";
 
 const LISTEN_MIN = 5;
 const LISTEN_MAX = 30;
@@ -43,4 +44,21 @@ export function getDictationDefaults(): { listen: number; type: number } {
 export function setDictationDefaults(listen: number, type: number): void {
   write(LISTEN_KEY, clamp(listen, LISTEN_MIN, LISTEN_MAX, DEFAULT_LISTEN_SECONDS));
   write(TYPE_KEY, clamp(type, TYPE_MIN, TYPE_MAX, DEFAULT_TYPE_SECONDS));
+}
+
+/** YouTube captions are off by default; the choice persists across sessions. */
+export function getYouTubeCaptions(): boolean {
+  try {
+    return localStorage.getItem(CAPTIONS_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+export function setYouTubeCaptions(on: boolean): void {
+  try {
+    localStorage.setItem(CAPTIONS_KEY, on ? "on" : "off");
+  } catch {
+    // Ignore storage failures.
+  }
 }

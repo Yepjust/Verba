@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getDictationDefaults, setDictationDefaults } from "./dictationDefaults";
+import {
+  getDictationDefaults,
+  getYouTubeCaptions,
+  setDictationDefaults,
+  setYouTubeCaptions,
+} from "./dictationDefaults";
 
 const store = new Map<string, string>();
 
@@ -41,5 +46,13 @@ describe("dictation defaults", () => {
   it("clamps out-of-range values", () => {
     setDictationDefaults(1, 999);
     expect(getDictationDefaults()).toEqual({ listen: 5, type: 60 });
+  });
+
+  it("keeps YouTube captions off by default and persists the choice", () => {
+    expect(getYouTubeCaptions()).toBe(false);
+    setYouTubeCaptions(true);
+    expect(getYouTubeCaptions()).toBe(true);
+    setYouTubeCaptions(false);
+    expect(getYouTubeCaptions()).toBe(false);
   });
 });

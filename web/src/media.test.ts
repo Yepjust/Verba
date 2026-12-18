@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, parseTime, parseYouTubeId } from "./media";
+import {
+  chooseCaptionTrack,
+  formatTime,
+  normalizeCaptionTrack,
+  parseTime,
+  parseYouTubeId,
+  youtubePlayerVars,
+} from "./media";
 
 describe("parseTime", () => {
   it("converts mm:ss to seconds", () => {
@@ -16,6 +23,51 @@ describe("parseTime", () => {
 describe("formatTime", () => {
   it("formats seconds as mm:ss", () => {
     expect(formatTime(62)).toBe("01:02");
+  });
+});
+
+describe("youtubePlayerVars", () => {
+  it("asks for captions only when the setting is on", () => {
+    expect(youtubePlayerVars(0, 0, false)).toMatchObject({
+      controls: 0,
+      cc_load_policy: 0,
+    });
+    expect(youtubePlayerVars(0, 0, true)).toMatchObject({
+      controls: 0,
+      cc_load_policy: 1,
+    });
+  });
+});
+
+describe("caption track selection", () => {
+  it("normalizes API tracks and rejects empty selections", () => {
+    expect(normalizeCaptionTrack({})).toBeNull();
+    expect(
+      normalizeCaptionTrack({
+        languageCode: "en",
+        kind: "",
+        name: "English",
+        extra: "ignored",
+      }),
+    ).toEqual({ languageCode: "en", kind: "", name: "English" });
+  });
+
+  it("prefers a manual track over auto-generated captions", () => {
+    expect(
+      chooseCaptionTrack([
+        { languageCode: "en", kind: "asr", name: "English (auto)" },
+        { languageCode: "fr", kind: "", name: "French" },
+      ]),
+    ).toEqual({ languageCode: "fr", kind: "", name: "French" });
+  });
+
+  it("falls back to an available auto-generated track", () => {
+    expect(
+      chooseCaptionTrack([
+        { languageCode: "en", kind: "asr", name: "English (auto)" },
+      ]),
+    ).toEqual({ languageCode: "en", kind: "asr", name: "English (auto)" });
+    expect(chooseCaptionTrack(null)).toBeNull();
   });
 });
 

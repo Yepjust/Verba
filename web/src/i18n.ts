@@ -193,6 +193,7 @@ const FR: Record<string, string> = {
   "Segment finished": "Segment terminé",
   "Playback speed": "Vitesse de lecture",
   "Picture in picture": "Image dans l'image",
+  "Captions": "Sous-titres",
   "Selected": "Sélectionné ",
   "No segment selected": "Aucun segment sélectionné",
   "Results": "Résultats",

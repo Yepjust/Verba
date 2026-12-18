@@ -25,6 +25,10 @@ interface YTPlayer {
   getDuration(): number;
   getPlayerState(): number;
   setPlaybackRate(rate: number): void;
+  getOption(module: string, option: string): unknown;
+  setOption(module: string, option: string, value: unknown): void;
+  loadModule(module: string): void;
+  unloadModule(module: string): void;
   destroy(): void;
 }
 
@@ -72,6 +76,46 @@ export function formatTime(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+/** Player options for embedded YouTube playback. Captions default to off. */
+export function youtubePlayerVars(
+  startSeconds: number,
+  endSeconds: number,
+  captions: boolean,
+): Record<string, unknown> {
+  return {
+    start: Math.floor(startSeconds),
+    end: Math.floor(endSeconds) || undefined,
+    controls: 0,
+    rel: 0,
+    modestbranding: 1,
+    cc_load_policy: captions ? 1 : 0,
+  };
+}
+
+/** Keep only the fields the IFrame API accepts for a caption track. */
+export function normalizeCaptionTrack(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.languageCode !== "string" || !raw.languageCode) return null;
+  const track: Record<string, unknown> = { languageCode: raw.languageCode };
+  if (typeof raw.kind === "string") track.kind = raw.kind;
+  if (typeof raw.name === "string") track.name = raw.name;
+  return track;
+}
+
+/** Prefer a human-authored track over auto-generated captions when available. */
+export function chooseCaptionTrack(value: unknown): Record<string, unknown> | null {
+  if (!Array.isArray(value)) return null;
+  const tracks = value
+    .map((item) => normalizeCaptionTrack(item))
+    .filter((item): item is Record<string, unknown> => item !== null);
+  if (tracks.length === 0) return null;
+  const manual = tracks.find(
+    (track) => String(track.kind ?? "").toLowerCase() !== "asr",
+  );
+  return manual ?? tracks[0];
+}
+
 export function parseYouTubeId(input: string): string | null {
   const patterns = [
     /[?&]v=([A-Za-z0-9_-]{6,})/,
@@ -98,6 +142,9 @@ export class MediaController {
   private speed = 1;
   private playing = false;
   private endGuardUntil = 0;
+  private youtubeCaptions = false;
+  private captionTrack: Record<string, unknown> | null = null;
+  private captionTracks: Record<string, unknown>[] = [];
 
   /** The YouTube player only exposes its API once `onReady` has fired. */
   private readyYt(): YTPlayer | null {
@@ -114,11 +161,103 @@ export class MediaController {
     value: string,
     range: MediaRange,
     isVideo = false,
+    captions = false,
   ): void {
     this.destroyPlayer();
     this.range = range;
+    this.youtubeCaptions = captions;
+    this.captionTrack = null;
+    this.captionTracks = [];
     if (kind === "youtube") this.loadYouTube(value);
     else this.loadElement(kind, value, isVideo);
+  }
+
+  /** Toggle captions on the live player without reloading or seeking it. */
+  setCaptions(enabled: boolean): void {
+    if (this.youtubeCaptions === enabled) return;
+    this.youtubeCaptions = enabled;
+    const yt = this.readyYt();
+    if (!yt) return;
+    if (enabled) this.enableCaptions(yt);
+    else this.disableCaptions(yt);
+  }
+
+  private rememberCaptionTracks(yt: YTPlayer): void {
+    try {
+      const current = normalizeCaptionTrack(yt.getOption("captions", "track"));
+      if (current) this.captionTrack = current;
+    } catch {
+      // Captions metadata may not be available yet.
+    }
+    try {
+      const list = yt.getOption("captions", "tracklist");
+      if (Array.isArray(list)) {
+        const tracks = list
+          .map((item) => normalizeCaptionTrack(item))
+          .filter((item): item is Record<string, unknown> => item !== null);
+        if (tracks.length > 0) this.captionTracks = tracks;
+      }
+    } catch {
+      // Captions metadata may not be available yet.
+    }
+  }
+
+  private disableCaptions(yt: YTPlayer): void {
+    this.rememberCaptionTracks(yt);
+    try {
+      yt.setOption("captions", "track", {});
+    } catch {
+      // The captions module may not be loaded yet.
+    }
+    try {
+      yt.unloadModule("captions");
+    } catch {
+      // Older embedded players may not expose this method.
+    }
+  }
+
+  private enableCaptions(yt: YTPlayer): void {
+    if (!this.youtubeCaptions) return;
+    this.rememberCaptionTracks(yt);
+    // If the player already selected a track (for example from
+    // cc_load_policy=1), keep YouTube's choice.
+    let alreadyOn = false;
+    try {
+      alreadyOn = normalizeCaptionTrack(yt.getOption("captions", "track")) !== null;
+    } catch {
+      alreadyOn = false;
+    }
+    if (alreadyOn) return;
+    try {
+      yt.loadModule("captions");
+    } catch {
+      // Fall through to selecting a track; the module may already be loaded.
+    }
+    let liveTracks: unknown = null;
+    try {
+      liveTracks = yt.getOption("captions", "tracklist");
+    } catch {
+      liveTracks = null;
+    }
+    const track =
+      this.captionTrack ??
+      chooseCaptionTrack(this.captionTracks) ??
+      chooseCaptionTrack(liveTracks);
+    if (!track) return;
+    try {
+      yt.setOption("captions", "track", track);
+      this.captionTrack = track;
+    } catch {
+      // Captions are unavailable for this video.
+    }
+  }
+
+  /** Apply the current setting to a ready player. */
+  private applyCaptionPreference(): void {
+    const yt = this.readyYt();
+    if (!yt) return;
+    if (this.youtubeCaptions) this.enableCaptions(yt);
+    else this.disableCaptions(yt);
   }
 
   private loadYouTube(value: string): void {
@@ -134,17 +273,16 @@ export class MediaController {
       this.host.replaceChildren(mount);
       this.yt = new YT.Player(mount, {
         videoId: id,
-        playerVars: {
-          start: Math.floor(this.range.start),
-          end: Math.floor(this.range.end) || undefined,
-          controls: 0,
-          rel: 0,
-          modestbranding: 1,
-        },
+        playerVars: youtubePlayerVars(
+          this.range.start,
+          this.range.end,
+          this.youtubeCaptions,
+        ),
         events: {
           onReady: () => {
             if (generation !== this.ytGeneration) return;
             this.ytReady = true;
+            this.applyCaptionPreference();
             this.setSpeed(this.speed);
             this.emit();
           },
@@ -153,6 +291,12 @@ export class MediaController {
             if (generation !== this.ytGeneration) return;
             this.playing = event.data === 1 || event.data === 3;
             if (event.data === 2) this.endGuardUntil = 0;
+            // Reassert "off" when playback starts in case the embed restored
+            // the viewer's default caption track.
+            if (event.data === 1 && !this.youtubeCaptions) {
+              const yt = this.readyYt();
+              if (yt) this.disableCaptions(yt);
+            }
             this.emit();
           },
         },

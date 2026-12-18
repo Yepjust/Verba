@@ -5,6 +5,8 @@ import {
   DEFAULT_LISTEN_SECONDS,
   DEFAULT_TYPE_SECONDS,
   getDictationDefaults,
+  getYouTubeCaptions,
+  setYouTubeCaptions,
 } from "./dictationDefaults";
 import { onUiLanguage, t } from "./i18n";
 import type { Shell } from "./shell";
@@ -66,6 +68,9 @@ export function createDictation(
     srcsel: el<HTMLSelectElement>("srcsel"),
     srcl: el<HTMLDivElement>("srcl"),
     srcin: el<HTMLInputElement>("srcin"),
+    caprow: el<HTMLDivElement>("caprow"),
+    captoggle: el<HTMLButtonElement>("captoggle"),
+    captx: el<HTMLElement>("captx"),
     srcf: el<HTMLDivElement>("srcf"),
     fl: el<HTMLInputElement>("fl"),
     flb: el<HTMLButtonElement>("flb"),
@@ -701,9 +706,16 @@ export function createDictation(
         : "youtube";
   }
 
+  function syncCaptionToggle(): void {
+    const on = getYouTubeCaptions();
+    sidebar.captoggle.setAttribute("aria-checked", String(on));
+    sidebar.captx.textContent = t(on ? "On" : "Off");
+  }
+
   function syncSourceVisibility(): void {
     const kind = currentSourceKind();
     sidebar.srcl.hidden = kind === "file";
+    sidebar.caprow.hidden = kind !== "youtube";
     sidebar.srcf.hidden = kind !== "file";
     sidebar.srcin.placeholder =
       kind === "youtube"
@@ -746,7 +758,7 @@ export function createDictation(
     };
     const source = `${kind}|${value}|${exercise.sourceIsVideo}`;
     if (source !== mediaSource) {
-      media.load(kind, value, range, exercise.sourceIsVideo);
+      media.load(kind, value, range, exercise.sourceIsVideo, getYouTubeCaptions());
       // A fresh element always starts outside PiP; clear any pressed state left
       // by the previous one until the new video reports in.
       player.pip.hidden = true;
@@ -820,6 +832,12 @@ export function createDictation(
     sidebar.srcsel.addEventListener("change", () => {
       syncSourceVisibility();
       updateMedia();
+    });
+    sidebar.captoggle.addEventListener("click", () => {
+      const on = !getYouTubeCaptions();
+      setYouTubeCaptions(on);
+      syncCaptionToggle();
+      media.setCaptions(on);
     });
     sidebar.srcin.addEventListener("input", () => {
       current().sourceValue = sidebar.srcin.value;
@@ -989,6 +1007,7 @@ export function createDictation(
   return {
     init(): void {
       wire();
+      syncCaptionToggle();
       syncSourceVisibility();
       sidebar.listen.value = String(current().listenSeconds);
       sidebar.type.value = String(current().typeSeconds);
@@ -1000,6 +1019,7 @@ export function createDictation(
       syncPlayerLabels();
       // Re-translate dynamic surfaces when the UI language changes.
       onUiLanguage(() => {
+        syncCaptionToggle();
         syncSourceVisibility();
         updateTargetState();
         drawExBar();
