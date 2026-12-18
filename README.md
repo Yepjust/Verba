@@ -1,6 +1,10 @@
 # Verba
 
+## Corrector Mode
 <img width="1255" height="892" alt="image" src="https://github.com/user-attachments/assets/cb804105-916f-41e1-a495-c6ad57255f45" />
+
+## Dictation Mode
+<img width="1252" height="894" alt="image" src="https://github.com/user-attachments/assets/beb07bfd-67e7-4076-afb6-7230f49c6d3b" />
 
 
 Fast, trustworthy corrections that teach, not just fix. A calm, native-feeling
