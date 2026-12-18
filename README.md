@@ -1,6 +1,6 @@
 # Verba
 
-erba helps you practice writing and listening in English and French.
+Verba helps you practice writing and listening in English and French.
 You choose your own material: type or paste text for writing practice, or load your own YouTube link, audio/video file, or direct URL for listening practice.
 It has two tabs:
 
