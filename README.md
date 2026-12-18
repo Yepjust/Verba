@@ -1,5 +1,8 @@
 # Verba
 
+<img width="1255" height="892" alt="image" src="https://github.com/user-attachments/assets/cb804105-916f-41e1-a495-c6ad57255f45" />
+
+
 Fast, trustworthy corrections that teach, not just fix. A calm, native-feeling
 writing tool for English and French learners, with two tabs: **Corrector** and
 **Dictation**.
