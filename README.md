@@ -1,15 +1,18 @@
 # Verba
 
+erba helps you practice writing and listening in English and French.
+You choose your own material: type or paste text for writing practice, or load your own YouTube link, audio/video file, or direct URL for listening practice.
+It has two tabs:
+
+**Corrector** gives you fast, reviewable corrections that teach, not just fix: each suggestion explains the change, and you decide whether to accept it.
+**Dictation** lets you listen to your chosen media, type what you hear, and get a deterministic score showing how your text differs from the confirmed transcript.
+
 ## Corrector Mode
 <img width="1255" height="892" alt="image" src="https://github.com/user-attachments/assets/cb804105-916f-41e1-a495-c6ad57255f45" />
 
 ## Dictation Mode
 <img width="1252" height="894" alt="image" src="https://github.com/user-attachments/assets/beb07bfd-67e7-4076-afb6-7230f49c6d3b" />
 
-
-Fast, trustworthy corrections that teach, not just fix. A calm, native-feeling
-writing tool for English and French learners, with two tabs: **Corrector** and
-**Dictation**.
 
 This repository implements milestones **M0–M6** of the build guide:
 
