@@ -2,6 +2,8 @@
 // extracted: YouTube plays through the official IFrame Player API; files and
 // direct URLs use the browser's own <audio>/<video>.
 
+import { getYouTubeOriginalLanguage } from "./api";
+
 export type SourceKind = "youtube" | "file" | "url";
 
 export interface MediaRange {
@@ -28,7 +30,6 @@ interface YTPlayer {
   getOption(module: string, option: string): unknown;
   setOption(module: string, option: string, value: unknown): void;
   loadModule(module: string): void;
-  unloadModule(module: string): void;
   destroy(): void;
 }
 
@@ -76,6 +77,24 @@ export function formatTime(seconds: number): string {
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
 
+const originalLanguageCache = new Map<string, Promise<string | null>>();
+
+function loadOriginalLanguage(videoId: string): Promise<string | null> {
+  const cached = originalLanguageCache.get(videoId);
+  if (cached) return cached;
+  const pending = getYouTubeOriginalLanguage(videoId)
+    .then((language) => {
+      if (!language) originalLanguageCache.delete(videoId);
+      return language;
+    })
+    .catch(() => {
+      originalLanguageCache.delete(videoId);
+      return null;
+    });
+  originalLanguageCache.set(videoId, pending);
+  return pending;
+}
+
 /** Player options for embedded YouTube playback. Captions default to off. */
 export function youtubePlayerVars(
   startSeconds: number,
@@ -103,17 +122,59 @@ export function normalizeCaptionTrack(value: unknown): Record<string, unknown> |
   return track;
 }
 
-/** Prefer a human-authored track over auto-generated captions when available. */
-export function chooseCaptionTrack(value: unknown): Record<string, unknown> | null {
+function baseLanguage(value: unknown): string {
+  return String(value ?? "").toLowerCase().split("-")[0];
+}
+
+function isAutoCaption(track: Record<string, unknown>): boolean {
+  return String(track.kind ?? "").toLowerCase() === "asr";
+}
+
+/**
+ * Pick the video's original caption track, never a translation. When the
+ * original language is known, matching tracks are preferred (manual over
+ * auto-generated). Otherwise, auto-generated captions reveal the audio
+ * language and guide the fallback selection.
+ */
+export function chooseCaptionTrack(
+  value: unknown,
+  originalLanguage: string | null = null,
+): Record<string, unknown> | null {
   if (!Array.isArray(value)) return null;
   const tracks = value
     .map((item) => normalizeCaptionTrack(item))
     .filter((item): item is Record<string, unknown> => item !== null);
   if (tracks.length === 0) return null;
-  const manual = tracks.find(
-    (track) => String(track.kind ?? "").toLowerCase() !== "asr",
+  if (originalLanguage) {
+    const wanted = baseLanguage(originalLanguage);
+    const matching = tracks.filter(
+      (track) => baseLanguage(track.languageCode) === wanted,
+    );
+    if (matching.length > 0) {
+      return matching.find((track) => !isAutoCaption(track)) ?? matching[0];
+    }
+  }
+  const auto = tracks.filter(isAutoCaption);
+  if (auto.length > 0) {
+    const autoLanguages = new Set(auto.map((track) => baseLanguage(track.languageCode)));
+    const manualMatch = tracks.find(
+      (track) =>
+        !isAutoCaption(track) && autoLanguages.has(baseLanguage(track.languageCode)),
+    );
+    if (manualMatch) return manualMatch;
+    return auto[0];
+  }
+  return tracks.find((track) => !isAutoCaption(track)) ?? tracks[0];
+}
+
+function sameCaptionTrack(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+): boolean {
+  return (
+    a.languageCode === b.languageCode &&
+    String(a.kind ?? "").toLowerCase() === String(b.kind ?? "").toLowerCase()
   );
-  return manual ?? tracks[0];
 }
 
 export function parseYouTubeId(input: string): string | null {
@@ -145,6 +206,14 @@ export class MediaController {
   private youtubeCaptions = false;
   private captionTrack: Record<string, unknown> | null = null;
   private captionTracks: Record<string, unknown>[] = [];
+  private captionPending = false;
+  private captionLoadRequested = false;
+  private captionRetries = 0;
+  private captionRetryTimer: number | undefined;
+  private captionEpoch = 0;
+  private originalCaptionLanguage: string | null = null;
+  private youtubeVideoId: string | null = null;
+  private captionLanguageRequested = false;
 
   /** The YouTube player only exposes its API once `onReady` has fired. */
   private readyYt(): YTPlayer | null {
@@ -168,6 +237,11 @@ export class MediaController {
     this.youtubeCaptions = captions;
     this.captionTrack = null;
     this.captionTracks = [];
+    this.captionPending = false;
+    this.captionLoadRequested = false;
+    this.originalCaptionLanguage = null;
+    this.youtubeVideoId = null;
+    this.captionLanguageRequested = false;
     if (kind === "youtube") this.loadYouTube(value);
     else this.loadElement(kind, value, isVideo);
   }
@@ -175,89 +249,168 @@ export class MediaController {
   /** Toggle captions on the live player without reloading or seeking it. */
   setCaptions(enabled: boolean): void {
     if (this.youtubeCaptions === enabled) return;
+    if (!enabled) {
+      const yt = this.readyYt();
+      if (yt) this.rememberCaptionTracks(yt);
+    }
     this.youtubeCaptions = enabled;
-    const yt = this.readyYt();
-    if (!yt) return;
-    if (enabled) this.enableCaptions(yt);
-    else this.disableCaptions(yt);
+    this.captionPending = true;
+    this.captionLoadRequested = false;
+    this.captionEpoch += 1;
+    this.captionRetries = 0;
+    this.clearCaptionRetry();
+    if (enabled) this.requestOriginalLanguage();
+    this.applyCaptionPreference();
   }
 
-  private rememberCaptionTracks(yt: YTPlayer): void {
-    try {
-      const current = normalizeCaptionTrack(yt.getOption("captions", "track"));
-      if (current) this.captionTrack = current;
-    } catch {
-      // Captions metadata may not be available yet.
+  private requestOriginalLanguage(): void {
+    if (this.captionLanguageRequested || !this.youtubeCaptions) return;
+    const id = this.youtubeVideoId;
+    if (!id) return;
+    this.captionLanguageRequested = true;
+    const generation = this.ytGeneration;
+    void loadOriginalLanguage(id).then((language) => {
+      if (generation !== this.ytGeneration) return;
+      this.originalCaptionLanguage = language;
+      if (!language) {
+        this.captionLanguageRequested = false;
+        return;
+      }
+      this.applyCaptionPreference();
+    });
+  }
+
+  private clearCaptionRetry(): void {
+    if (this.captionRetryTimer !== undefined) {
+      window.clearTimeout(this.captionRetryTimer);
+      this.captionRetryTimer = undefined;
     }
+  }
+
+  private scheduleCaptionRetry(): void {
+    if (this.captionRetryTimer !== undefined || this.captionRetries >= 6) return;
+    const epoch = this.captionEpoch;
+    const delay = 100 + this.captionRetries * 150;
+    this.captionRetries += 1;
+    this.captionRetryTimer = window.setTimeout(() => {
+      this.captionRetryTimer = undefined;
+      if (epoch !== this.captionEpoch) return;
+      this.applyCaptionPreference();
+    }, delay);
+  }
+
+  private readCaptionTrack(yt: YTPlayer): Record<string, unknown> | null {
+    try {
+      return normalizeCaptionTrack(yt.getOption("captions", "track"));
+    } catch {
+      return null;
+    }
+  }
+
+  private readCaptionTracks(yt: YTPlayer): Record<string, unknown>[] {
     try {
       const list = yt.getOption("captions", "tracklist");
-      if (Array.isArray(list)) {
-        const tracks = list
-          .map((item) => normalizeCaptionTrack(item))
-          .filter((item): item is Record<string, unknown> => item !== null);
-        if (tracks.length > 0) this.captionTracks = tracks;
-      }
+      if (!Array.isArray(list)) return [];
+      return list
+        .map((item) => normalizeCaptionTrack(item))
+        .filter((item): item is Record<string, unknown> => item !== null);
     } catch {
-      // Captions metadata may not be available yet.
+      return [];
+    }
+  }
+
+  private rememberCaptionTracks(
+    yt: YTPlayer,
+    captureCurrent = true,
+  ): Record<string, unknown> | null {
+    const current = this.readCaptionTrack(yt);
+    if (captureCurrent && current) this.captionTrack = current;
+    const list = this.readCaptionTracks(yt);
+    if (list.length > 0) this.captionTracks = list;
+    return current;
+  }
+
+  private requestCaptionModule(yt: YTPlayer): void {
+    if (this.captionLoadRequested) return;
+    this.captionLoadRequested = true;
+    try {
+      yt.loadModule("captions");
+    } catch {
+      // The module may already be loaded; retry with saved metadata instead.
     }
   }
 
   private disableCaptions(yt: YTPlayer): void {
-    this.rememberCaptionTracks(yt);
+    // Do not overwrite the remembered track: YouTube may briefly restore a
+    // default caption track while the setting is off, and that must not
+    // replace the track the learner chose to come back to.
+    this.rememberCaptionTracks(yt, false);
+    this.captionPending = false;
+    // Keep the captions module loaded so the switch can turn captions back on
+    // immediately, without reloading the video. Clearing the track hides them.
     try {
       yt.setOption("captions", "track", {});
     } catch {
-      // The captions module may not be loaded yet.
+      // The captions module may not be loaded yet; onApiChange retries this.
     }
-    try {
-      yt.unloadModule("captions");
-    } catch {
-      // Older embedded players may not expose this method.
-    }
+    if (this.readCaptionTrack(yt)) this.scheduleCaptionRetry();
   }
 
-  private enableCaptions(yt: YTPlayer): void {
+  private enableCaptions(yt: YTPlayer, force: boolean): void {
     if (!this.youtubeCaptions) return;
-    this.rememberCaptionTracks(yt);
-    // If the player already selected a track (for example from
-    // cc_load_policy=1), keep YouTube's choice.
-    let alreadyOn = false;
-    try {
-      alreadyOn = normalizeCaptionTrack(yt.getOption("captions", "track")) !== null;
-    } catch {
-      alreadyOn = false;
+    const explicit = force || this.captionPending;
+    const current = this.rememberCaptionTracks(yt, false);
+    const preferred = chooseCaptionTrack(
+      this.captionTracks,
+      this.originalCaptionLanguage,
+    );
+    let track = preferred;
+    if (!track) track = explicit ? this.captionTrack : null;
+    if (!track) track = current ?? this.captionTrack;
+    if (!track) {
+      this.requestCaptionModule(yt);
+      this.captionPending = true;
+      this.scheduleCaptionRetry();
+      return;
     }
-    if (alreadyOn) return;
-    try {
-      yt.loadModule("captions");
-    } catch {
-      // Fall through to selecting a track; the module may already be loaded.
+    if (!explicit && current && sameCaptionTrack(current, track)) {
+      this.captionTrack = track;
+      this.captionPending = false;
+      this.clearCaptionRetry();
+      return;
     }
-    let liveTracks: unknown = null;
-    try {
-      liveTracks = yt.getOption("captions", "tracklist");
-    } catch {
-      liveTracks = null;
+    if (this.captionTracks.length === 0 && !current) {
+      this.requestCaptionModule(yt);
     }
-    const track =
-      this.captionTrack ??
-      chooseCaptionTrack(this.captionTracks) ??
-      chooseCaptionTrack(liveTracks);
-    if (!track) return;
     try {
       yt.setOption("captions", "track", track);
       this.captionTrack = track;
     } catch {
-      // Captions are unavailable for this video.
+      this.captionPending = true;
+      this.scheduleCaptionRetry();
+      return;
     }
+    const after = this.readCaptionTrack(yt);
+    if (after && sameCaptionTrack(after, track)) {
+      this.captionPending = false;
+      this.clearCaptionRetry();
+      return;
+    }
+    // Some embeds update the track asynchronously. Retry briefly until the
+    // player confirms the selected track, then stop.
+    this.captionPending = true;
+    this.scheduleCaptionRetry();
   }
 
   /** Apply the current setting to a ready player. */
   private applyCaptionPreference(): void {
     const yt = this.readyYt();
     if (!yt) return;
-    if (this.youtubeCaptions) this.enableCaptions(yt);
-    else this.disableCaptions(yt);
+    if (this.youtubeCaptions) {
+      this.enableCaptions(yt, this.captionPending);
+    } else {
+      this.disableCaptions(yt);
+    }
   }
 
   private loadYouTube(value: string): void {
@@ -266,7 +419,9 @@ export class MediaController {
       this.emit();
       return;
     }
+    this.youtubeVideoId = id;
     const generation = ++this.ytGeneration;
+    this.requestOriginalLanguage();
     void loadYouTubeApi().then((YT) => {
       if (generation !== this.ytGeneration) return;
       const mount = document.createElement("div");
@@ -282,20 +437,35 @@ export class MediaController {
           onReady: () => {
             if (generation !== this.ytGeneration) return;
             this.ytReady = true;
+            this.captionRetries = 0;
+            this.clearCaptionRetry();
             this.applyCaptionPreference();
             this.setSpeed(this.speed);
             this.emit();
+          },
+          onApiChange: () => {
+            // Caption metadata (tracklist) can arrive after onReady, and a
+            // module load can complete asynchronously. Re-apply the preference
+            // whenever the player API changes so neither state is timing-based.
+            if (generation !== this.ytGeneration) return;
+            if (this.youtubeCaptions) {
+              this.captionRetries = 0;
+              this.clearCaptionRetry();
+            } else {
+              const yt = this.readyYt();
+              if (!yt || !this.readCaptionTrack(yt)) return;
+            }
+            this.applyCaptionPreference();
           },
           onStateChange: (event: { data: number }) => {
             // 1 = playing, 2 = paused, 0 = ended, 3 = buffering.
             if (generation !== this.ytGeneration) return;
             this.playing = event.data === 1 || event.data === 3;
             if (event.data === 2) this.endGuardUntil = 0;
-            // Reassert "off" when playback starts in case the embed restored
-            // the viewer's default caption track.
-            if (event.data === 1 && !this.youtubeCaptions) {
-              const yt = this.readyYt();
-              if (yt) this.disableCaptions(yt);
+            if (event.data === 1) {
+              this.captionRetries = 0;
+              this.clearCaptionRetry();
+              this.applyCaptionPreference();
             }
             this.emit();
           },
@@ -500,6 +670,11 @@ export class MediaController {
 
   destroyPlayer(): void {
     window.clearInterval(this.ticker);
+    this.clearCaptionRetry();
+    this.captionEpoch += 1;
+    this.captionRetries = 0;
+    this.captionPending = false;
+    this.captionLoadRequested = false;
     this.ytGeneration += 1;
     this.ytReady = false;
     if (this.yt) {

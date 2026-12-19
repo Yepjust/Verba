@@ -52,13 +52,43 @@ describe("caption track selection", () => {
     ).toEqual({ languageCode: "en", kind: "", name: "English" });
   });
 
-  it("prefers a manual track over auto-generated captions", () => {
+  it("uses auto-generated captions to avoid a translated manual track", () => {
     expect(
       chooseCaptionTrack([
         { languageCode: "en", kind: "asr", name: "English (auto)" },
         { languageCode: "fr", kind: "", name: "French" },
       ]),
-    ).toEqual({ languageCode: "fr", kind: "", name: "French" });
+    ).toEqual({ languageCode: "en", kind: "asr", name: "English (auto)" });
+  });
+
+  it("matches the manual track in the original language when known", () => {
+    const tracks = [
+      { languageCode: "de-DE", kind: "", name: "German" },
+      { languageCode: "en", kind: "", name: "English" },
+      { languageCode: "en", kind: "asr", name: "English (auto)" },
+      { languageCode: "fr-FR", kind: "", name: "French" },
+      { languageCode: "fr", kind: "asr", name: "French (auto)" },
+    ];
+    expect(chooseCaptionTrack(tracks, "en")).toEqual({
+      languageCode: "en",
+      kind: "",
+      name: "English",
+    });
+    expect(chooseCaptionTrack(tracks, "fr")).toEqual({
+      languageCode: "fr-FR",
+      kind: "",
+      name: "French",
+    });
+  });
+
+  it("prefers a manual track that shares the auto-generated language", () => {
+    expect(
+      chooseCaptionTrack([
+        { languageCode: "en", kind: "asr", name: "English (auto)" },
+        { languageCode: "fr", kind: "asr", name: "French (auto)" },
+        { languageCode: "fr-FR", kind: "", name: "French" },
+      ]),
+    ).toEqual({ languageCode: "fr-FR", kind: "", name: "French" });
   });
 
   it("falls back to an available auto-generated track", () => {

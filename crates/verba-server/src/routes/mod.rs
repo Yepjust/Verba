@@ -4,6 +4,7 @@ mod check;
 mod dictation;
 mod meta;
 mod settings;
+mod youtube;
 
 use std::sync::Arc;
 
@@ -25,6 +26,7 @@ pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
         .route("/api/health", get(meta::health))
         .route("/api/models", get(meta::models))
+        .route("/api/youtube/language", get(youtube::original_language))
         .route(
             "/api/settings",
             get(settings::get_settings).post(settings::put_settings),

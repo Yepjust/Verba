@@ -119,6 +119,21 @@ export async function dictationScore(
   return (await resp.json()) as Attempt;
 }
 
+/** Ask the server for the video's original-language caption code. */
+export async function getYouTubeOriginalLanguage(
+  videoId: string,
+): Promise<string | null> {
+  const resp = await fetch(
+    url(`/api/youtube/language?id=${encodeURIComponent(videoId)}`),
+  );
+  if (!resp.ok) return null;
+  const data = (await resp.json()) as { language?: unknown } | null;
+  const language = data?.language;
+  if (typeof language !== "string") return null;
+  const code = language.trim().toLowerCase();
+  return code || null;
+}
+
 export async function getModels(): Promise<ModelsResponse> {
   const resp = await fetch(url("/api/models"));
   if (!resp.ok) throw new Error(`models failed: ${resp.status}`);
